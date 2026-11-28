@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.flowWithLifecycle
 import com.example.bloopyblocks.BloopyBlocksApplication
 import com.example.bloopyblocks.R
+import com.example.bloopyblocks.data.Block
 import com.example.bloopyblocks.ui.theme.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collect
@@ -52,7 +53,7 @@ import kotlinx.coroutines.flow.collect
 @Composable
 fun GalleryRoute(
     onNewBlock: () -> Unit,
-    onBlockSelected: (GalleryBlock) -> Unit,
+    onBlockSelected: (Block) -> Unit,
     onBuild: () -> Unit,
     onDraw: () -> Unit,
     onBackToHome: () -> Unit
@@ -60,7 +61,7 @@ fun GalleryRoute(
     val application = LocalContext.current.applicationContext as BloopyBlocksApplication
     val appContainer = application.appContainer
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var blocks by remember { mutableStateOf<List<GalleryBlock>?>(null) }
+    var blocks by remember { mutableStateOf<List<Block>?>(null) }
     var loadFailed by remember { mutableStateOf(false) }
     var retryCount by remember { mutableStateOf(0) }
 
@@ -70,14 +71,14 @@ fun GalleryRoute(
             val repository = appContainer.getBlockRepository()
             repository.allBlocks.flowWithLifecycle(lifecycle).collect { savedBlocks ->
                 blocks = savedBlocks
-                    .filter { block -> block.pixels.size == 64 }
                     .map { block ->
-                        GalleryBlock(
+                        Block(
                             id = block.id,
                             name = block.name,
                             pixels = block.pixels
                         )
                     }
+                    .filter { block -> block.isValid() }
             }
         } catch (exception: CancellationException) {
             throw exception
@@ -127,24 +128,14 @@ fun GalleryRoute(
     }
 }
 
-//waiting on alejandro and tyreece for shared block data
-data class GalleryBlock(
-    val id: String,
-    val name: String,
-    val pixels: List<Int>
-) {
-    init {
-        require(pixels.size == 64) { "A block must have 64 pixel colors." }
-    }
-}
 
 @Composable
 fun GalleryScreen(
-    blocks: List<GalleryBlock>,
+    blocks: List<Block>,
     //waiting on engy and alejandro to connect the drawing screen
     onNewBlock: () -> Unit,
     //waiting on jace to use the selected block in the world
-    onBlockSelected: (GalleryBlock) -> Unit,
+    onBlockSelected: (Block) -> Unit,
     onBuild: () -> Unit,
     onDraw: () -> Unit,
     onBackToHome: () -> Unit,
@@ -220,7 +211,7 @@ fun GalleryScreen(
                         }
                     }
                 }
-                items(blocks, key = { block: GalleryBlock -> block.id }) { block: GalleryBlock ->
+                items(blocks, key = { block: Block -> block.id }) { block: Block ->
                     BlockCard(
                         block = block,
                         isSelected = block.id == selectedBlockId,
@@ -249,7 +240,7 @@ private fun Modifier.flatShadow(radius: Dp, depth: Dp): Modifier {
 
 @Composable
 private fun BlockCard(
-    block: GalleryBlock,
+    block: Block,
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
@@ -287,7 +278,10 @@ private fun BlockCard(
 }
 
 @Composable
-private fun BlockArtwork(block: GalleryBlock) {
+private fun BlockArtwork(block: Block) {
+    if (!block.isValid()) {
+        return
+    }
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
@@ -441,7 +435,7 @@ private fun GalleryNavigation(onBuild: () -> Unit, onDraw: () -> Unit) {
         )
     }
 }
-private fun sampleBlock(name: String, rows: List<String>): GalleryBlock {
+private fun sampleBlock(name: String, rows: List<String>): Block {
     val pixels: MutableList<Int> = mutableListOf<Int>()
     for (row: String in rows) {
         for (cell: Char in row) {
@@ -458,14 +452,14 @@ private fun sampleBlock(name: String, rows: List<String>): GalleryBlock {
             pixels.add(color)
         }
     }
-    return GalleryBlock(id = name, name = name, pixels = pixels)
+    return Block(id = name, name = name, pixels = pixels)
 }
 
 @Preview(showBackground = true, widthDp = 411, heightDp = 914)
 @Composable
 private fun GalleryScreenPreview() {
     var selectedBlockId: String? by rememberSaveable { mutableStateOf<String?>(null) }
-    val blocks: List<GalleryBlock> = listOf(
+    val blocks: List<Block> = listOf(
         sampleBlock("Pizza", listOf(
             "..yyyy..", ".yyyyyy.", ".yryyry.", "yyyyyyyy",
             "yyryyryy", "yyyyyyyy", "bbbbbbbb", "bbbbbbbb"
@@ -496,7 +490,7 @@ private fun GalleryScreenPreview() {
         GalleryScreen(
             blocks = blocks,
             onNewBlock = {},
-            onBlockSelected = { block: GalleryBlock -> selectedBlockId = block.id },
+            onBlockSelected = { block: Block -> selectedBlockId = block.id },
             onBuild = {},
             onDraw = {},
             onBackToHome = {},
@@ -510,7 +504,7 @@ private fun GalleryScreenPreview() {
 private fun EmptyGalleryScreenPreview() {
     BloopyBlocksTheme {
         GalleryScreen(
-            blocks = emptyList<GalleryBlock>(),
+            blocks = emptyList<Block>(),
             onNewBlock = {},
             onBlockSelected = {},
             onBuild = {},
