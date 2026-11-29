@@ -86,7 +86,7 @@ class DrawGridTest
         composeTestRule.setContent {
             Box(Modifier.width(379.dp))
             {
-                DrawGrid(pixels, teal, touchMode.intValue, ::paintSquare, ::startStroke, ::endStroke, Modifier)
+                DrawGrid(pixels, emptyList(), 0f, teal, touchMode.intValue, ::paintSquare, ::startStroke, ::endStroke, Modifier)
             }
         }
     }
