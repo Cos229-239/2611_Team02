@@ -1,6 +1,8 @@
 package com.example.bloopyblocks.ui.world
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,18 +13,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.bloopyblocks.R
 import com.example.bloopyblocks.data.Block
 import com.example.bloopyblocks.data.WorldMode
+import com.example.bloopyblocks.ui.theme.BloopBodyFont
+import com.example.bloopyblocks.ui.theme.BloopDark
+import com.example.bloopyblocks.ui.theme.BloopLinen
+import com.example.bloopyblocks.world.bloopLine
 import com.example.bloopyblocks.world.WorldViewModel
 
 @Composable
@@ -35,11 +46,15 @@ fun WorldScreen(
     val mode by viewModel.mode.collectAsState()
     val selectedId by viewModel.selectedBlockId.collectAsState()
     val blocksById = blocks.associateBy { it.id }
+    // empty cells are "", so anything else is a placed block
+    val line = bloopLine(mode, selectedId, cells.count { it.isNotEmpty() })
 
     Column(
         modifier = modifier.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        BloopRow(line)
+
         WorldGridView(
             cells = cells,
             width = viewModel.gridWidth,
@@ -61,6 +76,33 @@ fun WorldScreen(
                 BlockThumb(block, block.id == selectedId) { viewModel.selectBlock(block.id) }
             }
         }
+    }
+}
+
+// Bloop and his speech bubble, the bubble takes the room that's left and wraps long lines
+@Composable
+private fun BloopRow(line: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Image(
+            painter = painterResource(R.drawable.bloop_clapping),
+            contentDescription = null,
+            modifier = Modifier.size(48.dp)
+        )
+        Text(
+            text = line,
+            color = BloopDark,
+            fontFamily = BloopBodyFont,
+            fontSize = 16.sp,
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .background(Color.White, RoundedCornerShape(14.dp))
+                .border(1.dp, BloopLinen, RoundedCornerShape(14.dp))
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        )
     }
 }
 
