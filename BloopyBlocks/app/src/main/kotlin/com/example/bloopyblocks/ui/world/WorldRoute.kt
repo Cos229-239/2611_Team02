@@ -25,7 +25,7 @@ import com.example.bloopyblocks.world.WorldViewModel
 import kotlinx.coroutines.CancellationException
 
 @Composable
-fun WorldRoute(modifier: Modifier = Modifier) {
+fun WorldRoute(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
     val application = LocalContext.current.applicationContext as BloopyBlocksApplication
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val worldViewModel: WorldViewModel = viewModel()
@@ -96,7 +96,8 @@ fun WorldRoute(modifier: Modifier = Modifier) {
         WorldScreen(
             viewModel = worldViewModel,
             blocks = savedBlocks.ifEmpty { sampleBlocks },
-            modifier = modifier
+            modifier = modifier ,
+                    onBack = onBack
         )
 
     } else {
