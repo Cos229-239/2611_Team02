@@ -96,7 +96,7 @@ fun WorldRoute(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
         WorldScreen(
             viewModel = worldViewModel,
             blocks = savedBlocks.ifEmpty { sampleBlocks },
-            modifier = modifier ,
+            modifier = modifier,
                     onBack = onBack
         )
 
