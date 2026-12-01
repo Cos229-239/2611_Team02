@@ -15,11 +15,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,8 +35,10 @@ import com.example.bloopyblocks.R
 import com.example.bloopyblocks.data.Block
 import com.example.bloopyblocks.data.WorldMode
 import com.example.bloopyblocks.ui.theme.BloopBodyFont
+import com.example.bloopyblocks.ui.theme.BloopCoral
 import com.example.bloopyblocks.ui.theme.BloopDark
 import com.example.bloopyblocks.ui.theme.BloopLinen
+import com.example.bloopyblocks.ui.theme.BloopTeal
 import com.example.bloopyblocks.world.bloopLine
 import com.example.bloopyblocks.world.WorldViewModel
 
@@ -45,6 +51,10 @@ fun WorldScreen(
     val cells by viewModel.cells.collectAsState()
     val mode by viewModel.mode.collectAsState()
     val selectedId by viewModel.selectedBlockId.collectAsState()
+    val savedName by viewModel.currentWorldName.collectAsState()
+    val saveError by viewModel.saveError.collectAsState()
+    // true while the Save your world popup is open
+    var showSave by remember { mutableStateOf(false) }
     val blocksById = blocks.associateBy { it.id }
     // empty cells are "", so anything else is a placed block
     val line = bloopLine(mode, selectedId, cells.count { it.isNotEmpty() })
@@ -76,6 +86,32 @@ fun WorldScreen(
                 BlockThumb(block, block.id == selectedId) { viewModel.selectBlock(block.id) }
             }
         }
+
+        // Save only turns on once something is placed, so an empty world can't be saved
+        Button(
+            onClick = { showSave = true },
+            enabled = cells.any { it.isNotEmpty() },
+            colors = ButtonDefaults.buttonColors(containerColor = BloopTeal),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Save world") }
+
+        // the result of the last save, an error wins over the saved name
+        val error = saveError
+        if (error != null) {
+            Text(error, color = BloopCoral, fontFamily = BloopBodyFont, fontSize = 14.sp)
+        } else if (savedName.isNotEmpty()) {
+            Text("Saved as $savedName", color = BloopDark, fontFamily = BloopBodyFont, fontSize = 14.sp)
+        }
+    }
+
+    if (showSave) {
+        SaveWorldDialog(
+            onSave = { name ->
+                viewModel.saveWorld(name)
+                showSave = false
+            },
+            onCancel = { showSave = false }
+        )
     }
 }
 
