@@ -62,7 +62,14 @@ fun MainNavigation() {
           )
         }
         entry<World> {
-          WorldRoute()
+          // back from the world goes to Home, same as Draw and Gallery
+          WorldRoute(
+            onBack = {
+              while (backStack.size > 1) {
+                backStack.removeLastOrNull()
+              }
+            }
+          )
         }
       },
   )
