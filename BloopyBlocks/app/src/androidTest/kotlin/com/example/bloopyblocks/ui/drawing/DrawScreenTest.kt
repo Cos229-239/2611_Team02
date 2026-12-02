@@ -93,6 +93,15 @@ class DrawScreenTest
         return picture.toPixelMap()[center.x.toInt(), center.y.toInt()]
     }
 
+    // returns the color in the gap between a square and the one to its right
+    private fun readGapColor(index: Int): Color
+    {
+        val picture = composeTestRule.onNodeWithContentDescription(GRID_LABEL).captureToImage()
+        val center = getSquareCenter(index, picture.width)
+        val next = getSquareCenter(index + 1, picture.width)
+        return picture.toPixelMap()[((center.x + next.x) / 2).toInt(), center.y.toInt()]
+    }
+
     // puts the draw screen up
     @Before
     fun setup()
@@ -118,6 +127,25 @@ class DrawScreenTest
         composeTestRule.onNodeWithContentDescription(DRAW_WORD_ERASE).performClick()
         tapSquare(0)
         assertEquals(GridEmptySquare, readSquareColor(0))
+    }
+
+    // a painted square pops when the finger lifts, big enough to cover the gap beside it, then it settles back
+    @Test
+    fun paintedSquarePopsOnLift()
+    {
+        composeTestRule.mainClock.autoAdvance = false
+        tapSquare(0)
+        composeTestRule.mainClock.advanceTimeBy(120)
+        assertEquals(teal, readGapColor(0))
+        // the pop started one frame in, so 112 of its 240 ms have run
+        assertEquals(112f / 240f, state.pop.value, 0.01f)
+        composeTestRule.mainClock.advanceTimeBy(400)
+        assertEquals(GridCardWhite, readGapColor(0))
+        // the next stroke pops too, and only its own square
+        tapSquare(18)
+        composeTestRule.mainClock.advanceTimeBy(120)
+        assertEquals(teal, readGapColor(18))
+        assertEquals(GridCardWhite, readGapColor(0))
     }
 
     // undo takes back one whole stroke, then it has nothing left

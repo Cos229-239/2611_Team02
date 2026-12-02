@@ -12,7 +12,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// painting, undo steps, anything drawn, the block's name, and the save
+// painting, undo steps, anything drawn, the pop, the block's name, and the save
 class DrawRulesTest
 {
     // a pretend block store that keeps what's saved and can throw or hang
@@ -103,6 +103,24 @@ class DrawRulesTest
         assertFalse(hasDrawing(DrawEmptyGrid))
         assertTrue(hasDrawing(painted))
         assertFalse(hasDrawing(paintSquare(painted, 0, DrawPotColors[DRAW_ERASE_POT])))
+    }
+
+    // every square that got paint pops, an erased one and one left alone don't
+    @Test
+    fun onlyPaintedSquaresPop()
+    {
+        assertEquals(listOf(0, 1), findPaintedSquares(DrawEmptyGrid, paintSquare(painted, 1, teal)))
+        assertEquals(emptyList<Int>(), findPaintedSquares(painted, DrawEmptyGrid))
+        assertEquals(emptyList<Int>(), findPaintedSquares(painted, painted))
+    }
+
+    // a pop starts flat, is a tenth bigger halfway, and ends flat
+    @Test
+    fun popPeaksHalfwayThenSettles()
+    {
+        assertEquals(0f, getPopGrow(0f), 0.001f)
+        assertEquals(0.1f, getPopGrow(0.5f), 0.001f)
+        assertEquals(0f, getPopGrow(1f), 0.001f)
     }
 
     // painting changes one square, and a square off the grid changes nothing

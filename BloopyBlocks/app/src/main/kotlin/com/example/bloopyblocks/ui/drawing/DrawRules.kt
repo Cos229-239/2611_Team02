@@ -2,6 +2,8 @@ package com.example.bloopyblocks.ui.drawing
 
 import com.example.bloopyblocks.data.BlockRepository
 import com.example.bloopyblocks.data.local.BlockEntity
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
@@ -12,6 +14,10 @@ const val DRAW_NAME_MAX = 16
 
 // the erase pot is the last one in the tray
 const val DRAW_ERASE_POT = 7
+
+// a popping square gets a tenth bigger at the top of its pop, and a pop takes this long in ms
+const val DRAW_POP_GROW = 0.1f
+const val DRAW_POP_MS = 240
 
 // how long a save can take before the phone copy gets checked, in ms
 private const val DRAW_SAVE_WAIT_MS = 5000L
@@ -58,6 +64,26 @@ fun addUndoStep(steps: List<List<Int>>, before: List<Int>, after: List<Int>): Li
 fun hasDrawing(pixels: List<Int>): Boolean
 {
     return pixels != DrawEmptyGrid
+}
+
+// returns the squares that got paint between before and after, an erased square doesn't count
+fun findPaintedSquares(before: List<Int>, after: List<Int>): List<Int>
+{
+    val painted = mutableListOf<Int>()
+    for (i in 0 until after.size)
+    {
+        if (after[i] != before[i] && after[i] != 0)
+        {
+            painted.add(i)
+        }
+    }
+    return painted
+}
+
+// returns how much bigger a popping square is right now, part runs 0 to 1 and the pop peaks halfway
+fun getPopGrow(part: Float): Float
+{
+    return sin(part * PI.toFloat()) * DRAW_POP_GROW
 }
 
 // returns typed with both ends trimmed, only spaces comes back empty

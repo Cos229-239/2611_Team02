@@ -37,10 +37,12 @@ private const val BOTTOM_RIGHT_SQUARE = GRID_SQUARE_COUNT - 1
 // joined pieces overlap by this many px so no seam shows
 private const val SEAM_PX = 1f
 
-// the 8 by 8 grid a kid paints on, pixels holds 64 colors row by row and 0 is empty
+// the 8 by 8 grid a kid paints on, pixels holds 64 colors row by row and 0 is empty, popSquares are drawn popGrow bigger
 @Composable
 fun DrawGrid(
     pixels: List<Int>,
+    popSquares: List<Int>,
+    popGrow: Float,
     paintColor: Int,
     touchMode: Int,
     onPaint: (Int) -> Unit,
@@ -96,7 +98,7 @@ fun DrawGrid(
     Canvas(gridModifier)
     {
         drawCard(this)
-        drawSquares(this, pixels)
+        drawSquares(this, pixels, popSquares, popGrow)
         drawCrossings(this, pixels)
     }
 }
@@ -236,8 +238,8 @@ private fun drawCard(scope: DrawScope)
     scope.drawRoundRect(GridCardWhite, Offset(0f, 0f), scope.size, radius)
 }
 
-// draws all 64 squares, a painted one fills the gap to a same color neighbor
-private fun drawSquares(scope: DrawScope, pixels: List<Int>)
+// draws all 64 squares, a painted one fills the gap to a same color neighbor and a popping one grows from its middle
+private fun drawSquares(scope: DrawScope, pixels: List<Int>, popSquares: List<Int>, popGrow: Float)
 {
     val pad = toPx(scope, GridPadding)
     val gap = toPx(scope, GridGap)
@@ -264,8 +266,14 @@ private fun drawSquares(scope: DrawScope, pixels: List<Int>)
         val topRight = getCorner(scope, shape.roundTopRight, index == TOP_RIGHT_SQUARE)
         val bottomRight = getCorner(scope, shape.roundBottomRight, index == BOTTOM_RIGHT_SQUARE)
         val bottomLeft = getCorner(scope, shape.roundBottomLeft, index == BOTTOM_LEFT_SQUARE)
+        // a popping square sticks out this far past each of its sides
+        var grow = 0f
+        if (popSquares.contains(index))
+        {
+            grow = square * popGrow / 2
+        }
         val path = Path()
-        path.addRoundRect(RoundRect(left, top, right, bottom, topLeft, topRight, bottomRight, bottomLeft))
+        path.addRoundRect(RoundRect(left - grow, top - grow, right + grow, bottom + grow, topLeft, topRight, bottomRight, bottomLeft))
         scope.drawPath(path, color)
     }
 }

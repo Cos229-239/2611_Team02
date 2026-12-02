@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -204,6 +205,10 @@ class DrawScreenState
     var patch = emptyList<Int>()
     var isStroking = false
 
+    // how far a pop has run 0 to 1, and the squares that pop
+    val pop = Animatable(0f)
+    var popped = emptyList<Int>()
+
     // which popup is up, taps behind it, the typed name, the line under the name field, and a save still running
     val popup = mutableIntStateOf(DRAW_POPUP_NONE)
     val pulses = mutableIntStateOf(0)
@@ -267,10 +272,11 @@ fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGo
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // fills the patch around index, the squares land at once and the spread is only what the kid watches
+    // fills the patch around index, the squares land at once and the spread is only what the kid watches, and a pop stops
     fun fill(index: Int, color: Int)
     {
         state.isFillOn.value = false
+        state.popped = emptyList()
         state.patch = findFillSquares(pixels.value, index, color)
         // already that color, no step and no buzz
         if (state.patch.isEmpty())
@@ -304,28 +310,40 @@ fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGo
         }
     }
 
-    // a finger went down to paint, keep the grid from before it
+    // a finger went down to paint, keep the grid from before it, and nothing pops while it's down
     fun startStroke()
     {
         state.isStroking = true
         state.before = pixels.value
         state.hasJustFilled.value = false
+        state.popped = emptyList()
     }
 
-    // the finger lifted, a stroke that changed something is one undo step
+    // the finger lifted, a stroke that changed something is one undo step and the squares it painted pop
     fun endStroke()
     {
         state.isStroking = false
         steps.value = addUndoStep(steps.value, state.before, pixels.value)
+        // a stroke cut short by Fill or a popup doesn't pop, that finger can still be down
+        if (state.isFillOn.value || state.popup.intValue != DRAW_POPUP_NONE)
+        {
+            return
+        }
+        state.popped = findPaintedSquares(state.before, pixels.value)
+        scope.launch {
+            state.pop.snapTo(0f)
+            state.pop.animateTo(1f, tween(DRAW_POP_MS, 0, LinearEasing))
+        }
     }
 
-    // takes back the last stroke or fill, a stroke still going counts from here
+    // takes back the last stroke or fill, a stroke still going counts from here and a pop stops
     fun undo()
     {
         pixels.value = steps.value.last()
         steps.value = steps.value.dropLast(1)
         state.before = pixels.value
         state.hasJustFilled.value = false
+        state.popped = emptyList()
     }
 
     // turns Fill on or off
@@ -508,7 +526,9 @@ fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGo
                 Column(Modifier.heightIn(pageHeight))
                 {
                     DrawTopRow(state, getBloopLine(state, pixels.value), steps.value.size > 0 && isFree, isFree, ::goBack, ::undo)
-                    DrawGrid(shown, color, mode, ::paint, ::startStroke, ::endStroke, Modifier.align(Alignment.CenterHorizontally).padding(DrawGridMargin, 0.dp))
+                    // the grid sits centered inside its margin
+                    val gridLook = Modifier.align(Alignment.CenterHorizontally).padding(DrawGridMargin, 0.dp)
+                    DrawGrid(shown, state.popped, getPopGrow(state.pop.value), color, mode, ::paint, ::startStroke, ::endStroke, gridLook)
                     DrawTray(pot, isFree, Modifier.padding(DrawMargin, DrawMargin, DrawMargin, DrawGap))
                     Spacer(Modifier.weight(1f))
                     // the row keeps room under it for the buttons' edges
@@ -699,7 +719,8 @@ private fun DrawPicture(pixels: List<Int>)
 
     Box(Modifier.size(DrawPictureSize).clip(RoundedCornerShape(DrawPictureRadius)).clearAndSetSemantics { })
     {
-        DrawGrid(pixels, 0, GRID_TOUCH_OFF, ::skipSquare, ::skipStroke, ::skipStroke, Modifier.scale(DrawPictureSize / GridMaxWidth).requiredSize(GridMaxWidth))
+        val small = Modifier.scale(DrawPictureSize / GridMaxWidth).requiredSize(GridMaxWidth)
+        DrawGrid(pixels, emptyList(), 0f, 0, GRID_TOUCH_OFF, ::skipSquare, ::skipStroke, ::skipStroke, small)
     }
 }
 
