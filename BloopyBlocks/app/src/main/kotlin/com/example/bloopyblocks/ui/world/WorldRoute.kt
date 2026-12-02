@@ -21,6 +21,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bloopyblocks.BloopyBlocksApplication
 import com.example.bloopyblocks.data.Block
 import com.example.bloopyblocks.data.WorldRepository
+import com.example.bloopyblocks.world.PrefsWorldDraftStore
 import com.example.bloopyblocks.world.WorldViewModel
 import kotlinx.coroutines.CancellationException
 
@@ -77,7 +78,7 @@ fun WorldRoute(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
 
                     if (modelClass.isAssignableFrom(WorldViewModel::class.java)) {
                         @Suppress("UNCHECKED_CAST")
-                        return WorldViewModel(repository) as T
+                        return WorldViewModel(repository, draftStore = PrefsWorldDraftStore(application)) as T
                     }
 
                     throw IllegalArgumentException(
