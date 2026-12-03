@@ -21,6 +21,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bloopyblocks.BloopyBlocksApplication
 import com.example.bloopyblocks.data.Block
 import com.example.bloopyblocks.data.WorldRepository
+import com.example.bloopyblocks.world.PrefsWorldDraftStore
 import com.example.bloopyblocks.world.WorldViewModel
 import kotlinx.coroutines.CancellationException
 
@@ -28,7 +29,6 @@ import kotlinx.coroutines.CancellationException
 fun WorldRoute(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
     val application = LocalContext.current.applicationContext as BloopyBlocksApplication
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val worldViewModel: WorldViewModel = viewModel()
     var savedBlocks by remember { mutableStateOf<List<Block>>(emptyList()) }
 
     var worldRepository by remember {
@@ -78,7 +78,7 @@ fun WorldRoute(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
 
                     if (modelClass.isAssignableFrom(WorldViewModel::class.java)) {
                         @Suppress("UNCHECKED_CAST")
-                        return WorldViewModel(repository) as T
+                        return WorldViewModel(repository, draftStore = PrefsWorldDraftStore(application)) as T
                     }
 
                     throw IllegalArgumentException(
@@ -95,9 +95,10 @@ fun WorldRoute(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
 
         WorldScreen(
             viewModel = worldViewModel,
-            blocks = savedBlocks.ifEmpty { sampleBlocks },
+            // drawn blocks first, the stand-ins always after so placed tiles never go blank
+            blocks = savedBlocks + sampleBlocks,
             modifier = modifier,
-                    onBack = onBack
+            onBack = onBack
         )
 
     } else {
