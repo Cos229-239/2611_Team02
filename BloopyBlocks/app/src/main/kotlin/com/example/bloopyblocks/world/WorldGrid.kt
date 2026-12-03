@@ -45,6 +45,15 @@ class WorldGrid(val width: Int = 8, val height: Int = 8) {
         return true
     }
 
+    // Put a saved draft back. Returns false and changes nothing if it doesn't fit this grid
+    fun load(saved: List<String>): Boolean {
+        if (saved.size != cells.size) return false
+        for (i in saved.indices) cells[i] = saved[i]
+        undoStack.clear()
+        redoStack.clear()
+        return true
+    }
+
     // Flatten into the model Tyreece's save code will store
     fun toWorld(id: String, name: String) =
         World(id = id, name = name, width = width, height = height, cells = cells.toList())

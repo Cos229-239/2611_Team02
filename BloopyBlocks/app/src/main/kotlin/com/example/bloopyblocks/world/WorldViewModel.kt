@@ -12,7 +12,11 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-class WorldViewModel(private val worldRepository: WorldRepository?=null, var grid: WorldGrid = WorldGrid()) : ViewModel() {
+class WorldViewModel(
+    private val worldRepository: WorldRepository? = null,
+    var grid: WorldGrid = WorldGrid(),
+    private val draftStore: WorldDraftStore? = null
+) : ViewModel() {
 
     val gridWidth: Int = grid.width
     val gridHeight: Int = grid.height
@@ -43,6 +47,9 @@ class WorldViewModel(private val worldRepository: WorldRepository?=null, var gri
     val saveError: StateFlow<String?> = _saveError
 
     init {
+        // bring back the world you were building, if there is a draft that fits
+        draftStore?.load()?.let { if (grid.load(it)) _cells.value = grid.snapshot() }
+
         worldRepository?.let { repository ->
             viewModelScope.launch {
                 repository.allWorlds.collect { worlds ->
@@ -59,11 +66,17 @@ class WorldViewModel(private val worldRepository: WorldRepository?=null, var gri
             WorldMode.PLACE -> _selectedBlockId.value?.let { grid.place(x, y, it) } ?: false
             WorldMode.TAKE_OUT -> grid.erase(x, y)
         }
-        if (changed) _cells.value = grid.snapshot()
+        if (changed) publish()
     }
 
-    fun undo() { if (grid.undo()) _cells.value = grid.snapshot() }
-    fun redo() { if (grid.redo()) _cells.value = grid.snapshot() }
+    fun undo() { if (grid.undo()) publish() }
+    fun redo() { if (grid.redo()) publish() }
+
+    // Show the grid and autosave it as the draft, so leaving the screen never loses it
+    private fun publish() {
+        _cells.value = grid.snapshot()
+        draftStore?.save(_cells.value)
+    }
     // Save the current grid to Room and Firestore
     fun saveWorld(name: String) {
         val repository = worldRepository
@@ -107,7 +120,7 @@ class WorldViewModel(private val worldRepository: WorldRepository?=null, var gri
 
         grid = WorldGrid.fromWorld(world)
 
-        _cells.value = grid.snapshot()
+        publish()
         _currentWorldId.value = world.id
         _currentWorldName.value = world.name
         _saveError.value = null
