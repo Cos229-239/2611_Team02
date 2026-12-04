@@ -4,11 +4,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -17,12 +20,14 @@ import com.example.bloopyblocks.ui.drawing.DrawRoute
 import com.example.bloopyblocks.ui.gallery.GalleryRoute
 import com.example.bloopyblocks.ui.main.MainScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.bloopyblocks.data.SettingsRepository
 import com.example.bloopyblocks.ui.settings.SettingsScreen
 import com.example.bloopyblocks.ui.world.WorldScreen
 import com.example.bloopyblocks.ui.world.sampleBlocks
 import com.example.bloopyblocks.world.WorldViewModel
 import com.example.bloopyblocks.ui.welcome.WelcomeScreen
 import com.example.bloopyblocks.ui.world.WorldRoute
+import kotlinx.coroutines.launch
 
 @Composable
 fun MainNavigation() {
@@ -77,15 +82,19 @@ fun MainNavigation() {
           )
         }
         entry<Settings> {
-          // for now the switches only remember while the app is open, saving comes next
-          var isSoundOn by remember { mutableStateOf(true) }
-          var isVibrationOn by remember { mutableStateOf(true) }
+          // the switches are read from the phone, so they stay the same after the app closes
+          val context = LocalContext.current.applicationContext
+          val settingsRepository = remember { SettingsRepository(context) }
+          val isSoundOn by settingsRepository.isSoundOn.collectAsState(initial = true)
+          val isVibrationOn by settingsRepository.isVibrationOn.collectAsState(initial = true)
+          val scope = rememberCoroutineScope()
 
           SettingsScreen(
             isSoundOn = isSoundOn,
             isVibrationOn = isVibrationOn,
-            onSoundChange = { isSoundOn = it },
-            onVibrationChange = { isVibrationOn = it },
+            // when the kid flips a switch, it gets saved on the phone
+            onSoundChange = { scope.launch { settingsRepository.setSoundOn(it) } },
+            onVibrationChange = { scope.launch { settingsRepository.setVibrationOn(it) } },
             // back from settings goes to Home, same as the other screens
             onBack = {
               while (backStack.size > 1) {
