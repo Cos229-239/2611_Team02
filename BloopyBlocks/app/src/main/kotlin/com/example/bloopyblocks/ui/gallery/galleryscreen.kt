@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +36,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -45,14 +48,18 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.flowWithLifecycle
 import com.example.bloopyblocks.BloopyBlocksApplication
 import com.example.bloopyblocks.R
+import com.example.bloopyblocks.data.Block
+import com.example.bloopyblocks.data.BlockRepository
+import com.example.bloopyblocks.data.local.BlockEntity
 import com.example.bloopyblocks.ui.theme.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
 @Composable
 fun GalleryRoute(
     onNewBlock: () -> Unit,
-    onBlockSelected: (GalleryBlock) -> Unit,
+    onBlockSelected: (Block) -> Unit,
     onBuild: () -> Unit,
     onDraw: () -> Unit,
     onBackToHome: () -> Unit
@@ -60,7 +67,8 @@ fun GalleryRoute(
     val application = LocalContext.current.applicationContext as BloopyBlocksApplication
     val appContainer = application.appContainer
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var blocks by remember { mutableStateOf<List<GalleryBlock>?>(null) }
+    var blocks by remember { mutableStateOf<List<Block>?>(null) }
+    var blockRepository by remember { mutableStateOf<BlockRepository?>(null) }
     var loadFailed by remember { mutableStateOf(false) }
     var retryCount by remember { mutableStateOf(0) }
 
@@ -68,16 +76,17 @@ fun GalleryRoute(
         loadFailed = false
         try {
             val repository = appContainer.getBlockRepository()
+            blockRepository = repository
             repository.allBlocks.flowWithLifecycle(lifecycle).collect { savedBlocks ->
                 blocks = savedBlocks
-                    .filter { block -> block.pixels.size == 64 }
                     .map { block ->
-                        GalleryBlock(
+                        Block(
                             id = block.id,
                             name = block.name,
                             pixels = block.pixels
                         )
                     }
+                    .filter { block -> block.isValid() }
             }
         } catch (exception: CancellationException) {
             throw exception
@@ -121,36 +130,47 @@ fun GalleryRoute(
                 onBlockSelected = onBlockSelected,
                 onBuild = onBuild,
                 onDraw = onDraw,
-                onBackToHome = onBackToHome
+                onBackToHome = onBackToHome,
+                onRenameBlock = { block: Block, newName: String ->
+                    val repository = blockRepository
+                        ?: throw IllegalStateException("Block storage is unavailable.")
+                    repository.updateBlock(
+                        BlockEntity(id = block.id, name = newName, pixels = block.pixels)
+                    )
+                },
+                onDeleteBlock = { block: Block ->
+                    val repository = blockRepository
+                        ?: throw IllegalStateException("Block storage is unavailable.")
+                    repository.deleteBlock(
+                        BlockEntity(id = block.id, name = block.name, pixels = block.pixels)
+                    )
+                }
             )
         }
     }
 }
 
-//waiting on alejandro and tyreece for shared block data
-data class GalleryBlock(
-    val id: String,
-    val name: String,
-    val pixels: List<Int>
-) {
-    init {
-        require(pixels.size == 64) { "A block must have 64 pixel colors." }
-    }
-}
 
 @Composable
 fun GalleryScreen(
-    blocks: List<GalleryBlock>,
+    blocks: List<Block>,
     //waiting on engy and alejandro to connect the drawing screen
     onNewBlock: () -> Unit,
     //waiting on jace to use the selected block in the world
-    onBlockSelected: (GalleryBlock) -> Unit,
+    onBlockSelected: (Block) -> Unit,
     onBuild: () -> Unit,
     onDraw: () -> Unit,
     onBackToHome: () -> Unit,
     modifier: Modifier = Modifier,
-    selectedBlockId: String? = null
+    selectedBlockId: String? = null,
+    onRenameBlock: suspend (Block, String) -> Unit = { _, _ -> },
+    onDeleteBlock: suspend (Block) -> Unit = {}
 ) {
+    var blockToRename by remember { mutableStateOf<Block?>(null) }
+    var blockToDelete by remember { mutableStateOf<Block?>(null) }
+    var renameText by remember { mutableStateOf("") }
+    var actionError by remember { mutableStateOf<String?>(null) }
+    val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
     val blockCount: Int = blocks.size
     val countText: String = if (blockCount == 1) {
         "1 block created"
@@ -220,11 +240,20 @@ fun GalleryScreen(
                         }
                     }
                 }
-                items(blocks, key = { block: GalleryBlock -> block.id }) { block: GalleryBlock ->
+                items(blocks, key = { block: Block -> block.id }) { block: Block ->
                     BlockCard(
                         block = block,
                         isSelected = block.id == selectedBlockId,
-                        onClick = { onBlockSelected(block) }
+                        onClick = { onBlockSelected(block) },
+                        onRename = {
+                            actionError = null
+                            renameText = block.name
+                            blockToRename = block
+                        },
+                        onDelete = {
+                            actionError = null
+                            blockToDelete = block
+                        }
                     )
                 }
                 item { NewBlockCard(onNewBlock) }
@@ -234,7 +263,111 @@ fun GalleryScreen(
             }
         }
     }
+
+    blockToRename?.let { block ->
+        GalleryDialog(
+            title = "Rename block",
+            onDismiss = { blockToRename = null },
+            content = {
+                Text(
+                    text = "Give ${block.name} a new name.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = BloopDark
+                )
+                OutlinedTextField(
+                    value = renameText,
+                    onValueChange = {
+                        renameText = it
+                        actionError = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Block name") },
+                    isError = actionError != null,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done
+                    ),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = BloopTeal,
+                        focusedLabelColor = BloopTeal,
+                        cursorColor = BloopDark
+                    )
+                )
+                actionError?.let { error ->
+                    Text(error, color = BloopCoral, style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            actions = {
+                TextButton(onClick = { blockToRename = null }) {
+                    Text("Cancel", color = BloopGray)
+                }
+                Button(
+                    onClick = {
+                        val newName = renameText.trim()
+                        if (newName.isEmpty()) {
+                            actionError = "Enter a name for this block."
+                        } else {
+                            coroutineScope.launch {
+                                try {
+                                    onRenameBlock(block, newName)
+                                    blockToRename = null
+                                } catch (exception: CancellationException) {
+                                    throw exception
+                                } catch (exception: Exception) {
+                                    actionError = "Couldn't rename this block. Try again."
+                                }
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = BloopTeal)
+                ) {
+                    Text("Save", color = BloopDark)
+                }
+            }
+        )
+    }
+
+    blockToDelete?.let { block ->
+        GalleryDialog(
+            title = "Delete block?",
+            onDismiss = { blockToDelete = null },
+            content = {
+                Text(
+                    text = "${block.name} will be removed from your saved blocks.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = BloopDark
+                )
+                actionError?.let { error ->
+                    Text(error, color = BloopCoral, style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            actions = {
+                TextButton(onClick = { blockToDelete = null }) {
+                    Text("Cancel", color = BloopGray)
+                }
+                Button(
+                    onClick = {
+                        coroutineScope.launch {
+                            try {
+                                onDeleteBlock(block)
+                                blockToDelete = null
+                            } catch (exception: CancellationException) {
+                                throw exception
+                            } catch (exception: Exception) {
+                                actionError = "Couldn't delete this block. Try again."
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = BloopCoral)
+                ) {
+                    Text("Delete", color = Color.White)
+                }
+            }
+        )
+    }
 }
+
 
 private fun Modifier.flatShadow(radius: Dp, depth: Dp): Modifier {
     return this.padding(bottom = depth).drawBehind {
@@ -249,11 +382,14 @@ private fun Modifier.flatShadow(radius: Dp, depth: Dp): Modifier {
 
 @Composable
 private fun BlockCard(
-    block: GalleryBlock,
+    block: Block,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val cardColor: Color = if (isSelected) BloopCreamDeep else Color.White
+    var menuExpanded by remember(block.id) { mutableStateOf(false) }
 
     Box(
         modifier = Modifier.fillMaxWidth().flatShadow(radius = 16.dp, depth = 4.dp)
@@ -283,11 +419,75 @@ private fun BlockCard(
                 )
             }
         }
+        Box(modifier = Modifier.align(Alignment.TopEnd)) {
+            IconButton(
+                onClick = { menuExpanded = true },
+                modifier = Modifier.size(36.dp).semantics {
+                    contentDescription = "Actions for ${block.name}"
+                }
+            ) {
+                Text("⋮", color = BloopDark, fontSize = 22.sp)
+            }
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+                modifier = Modifier.background(Color.White)
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Rename", fontFamily = BloopBodyFont, color = BloopDark) },
+                    onClick = {
+                        menuExpanded = false
+                        onRename()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Delete", fontFamily = BloopBodyFont, color = BloopCoral) },
+                    onClick = {
+                        menuExpanded = false
+                        onDelete()
+                    }
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun BlockArtwork(block: GalleryBlock) {
+private fun GalleryDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+    actions: @Composable RowScope.() -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(20.dp),
+        containerColor = Color.White,
+        titleContentColor = BloopDark,
+        textContentColor = BloopDark,
+        title = {
+            Text(title, fontFamily = BloopTitleFont, fontSize = 22.sp, color = BloopDark)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+        },
+        confirmButton = {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+                content = actions
+            )
+        },
+        dismissButton = {}
+    )
+}
+
+@Composable
+private fun BlockArtwork(block: Block) {
+    if (!block.isValid()) {
+        return
+    }
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
@@ -441,7 +641,7 @@ private fun GalleryNavigation(onBuild: () -> Unit, onDraw: () -> Unit) {
         )
     }
 }
-private fun sampleBlock(name: String, rows: List<String>): GalleryBlock {
+private fun sampleBlock(name: String, rows: List<String>): Block {
     val pixels: MutableList<Int> = mutableListOf<Int>()
     for (row: String in rows) {
         for (cell: Char in row) {
@@ -458,14 +658,14 @@ private fun sampleBlock(name: String, rows: List<String>): GalleryBlock {
             pixels.add(color)
         }
     }
-    return GalleryBlock(id = name, name = name, pixels = pixels)
+    return Block(id = name, name = name, pixels = pixels)
 }
 
 @Preview(showBackground = true, widthDp = 411, heightDp = 914)
 @Composable
 private fun GalleryScreenPreview() {
     var selectedBlockId: String? by rememberSaveable { mutableStateOf<String?>(null) }
-    val blocks: List<GalleryBlock> = listOf(
+    val blocks: List<Block> = listOf(
         sampleBlock("Pizza", listOf(
             "..yyyy..", ".yyyyyy.", ".yryyry.", "yyyyyyyy",
             "yyryyryy", "yyyyyyyy", "bbbbbbbb", "bbbbbbbb"
@@ -496,7 +696,7 @@ private fun GalleryScreenPreview() {
         GalleryScreen(
             blocks = blocks,
             onNewBlock = {},
-            onBlockSelected = { block: GalleryBlock -> selectedBlockId = block.id },
+            onBlockSelected = { block: Block -> selectedBlockId = block.id },
             onBuild = {},
             onDraw = {},
             onBackToHome = {},
@@ -510,7 +710,7 @@ private fun GalleryScreenPreview() {
 private fun EmptyGalleryScreenPreview() {
     BloopyBlocksTheme {
         GalleryScreen(
-            blocks = emptyList<GalleryBlock>(),
+            blocks = emptyList<Block>(),
             onNewBlock = {},
             onBlockSelected = {},
             onBuild = {},
