@@ -1,0 +1,102 @@
+package com.example.bloopyblocks.ui.settings
+
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.bloopyblocks.ui.theme.BloopBodyFont
+import com.example.bloopyblocks.ui.theme.BloopCream
+import com.example.bloopyblocks.ui.theme.BloopDark
+import com.example.bloopyblocks.ui.theme.BloopTeal
+import com.example.bloopyblocks.ui.theme.BloopTitleFont
+
+// the settings screen , a back arrow, a title, and two switches for sound and vibration
+@Composable
+fun SettingsScreen(
+    isSoundOn: Boolean,
+    isVibrationOn: Boolean,
+    onSoundChange: (Boolean) -> Unit,
+    onVibrationChange: (Boolean) -> Unit,
+    onBack: () -> Unit= {}
+){
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BloopCream)
+            .safeDrawingPadding()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ){
+        // back arrow, takes the kids back to home
+        IconButton(
+            onClick = onBack,
+            modifier= Modifier.semantics{ contentDescription = "Back"}
+        ) {
+            Text(text = "←" , fontSize = 28.sp, color = BloopDark)
+        }
+        Text(
+            text = "Settings",
+            fontSize = 32.sp,
+            fontFamily = BloopTitleFont,
+            color = BloopDark
+        )
+
+        SettingsRow(label = "Sound", isOn = isSoundOn, onChange = onSoundChange)
+        SettingsRow(label = "Vibration", isOn = isVibrationOn, onChange = onVibrationChange)
+
+    }
+}
+// one white row, the name on the left and a switch on the right
+@Composable
+private fun SettingsRow(label: String, isOn: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White, RoundedCornerShape(12.dp))
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            fontSize = 18.sp,
+            fontFamily = BloopBodyFont,
+            color = BloopDark,
+            modifier = Modifier.weight(1f)
+        )
+        Switch(
+            checked = isOn,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(checkedTrackColor = BloopTeal)
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SettingsScreenPreview() {
+    SettingsScreen(
+        isSoundOn = true,
+        isVibrationOn = false,
+        onSoundChange = {},
+        onVibrationChange = {}
+    )
+}

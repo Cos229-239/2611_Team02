@@ -93,5 +93,8 @@ dependencies {
   implementation(libs.room.runtime)
   implementation(libs.room.ktx)
   ksp(libs.room.compiler)
+
+  // DataStore, saves small settings like sound and vibration on the phone
+  implementation(libs.androidx.datastore.preferences)
 }
 
