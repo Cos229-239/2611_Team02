@@ -72,6 +72,15 @@ class WorldViewModel(
     fun undo() { if (grid.undo()) publish() }
     fun redo() { if (grid.redo()) publish() }
 
+    // Start a fresh world: empty grid (Undo brings it back) and forget the saved world that was open,
+    // so the next Save makes a new world and doesn't overwrite the old one
+    fun newWorld() {
+        if (grid.clear()) publish()
+        _currentWorldId.value = null
+        _currentWorldName.value = ""
+        _saveError.value = null
+    }
+
     // Show the grid and autosave it as the draft, so leaving the screen never loses it
     private fun publish() {
         _cells.value = grid.snapshot()

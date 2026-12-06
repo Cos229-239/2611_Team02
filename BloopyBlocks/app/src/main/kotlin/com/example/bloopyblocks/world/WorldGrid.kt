@@ -45,6 +45,14 @@ class WorldGrid(val width: Int = 8, val height: Int = 8) {
         return true
     }
 
+    // Empty every cell. Can be undone. Returns true only if there was something to clear
+    fun clear(): Boolean {
+        if (cells.all { it.isEmpty() }) return false
+        saveForUndo()
+        for (i in cells.indices) cells[i] = ""
+        return true
+    }
+
     // Put a saved draft back. Returns false and changes nothing if it doesn't fit this grid
     fun load(saved: List<String>): Boolean {
         if (saved.size != cells.size) return false

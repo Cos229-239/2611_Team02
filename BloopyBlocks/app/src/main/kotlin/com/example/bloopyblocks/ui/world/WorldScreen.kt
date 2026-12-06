@@ -92,13 +92,21 @@ fun WorldScreen(
             }
         }
 
-        // Save only turns on once something is placed, so an empty world can't be saved
-        Button(
-            onClick = { showSave = true },
-            enabled = cells.any { it.isNotEmpty() },
-            colors = ButtonDefaults.buttonColors(containerColor = BloopTeal),
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Save world") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            // Save only turns on once something is placed, so an empty world can't be saved
+            Button(
+                onClick = { showSave = true },
+                enabled = cells.any { it.isNotEmpty() },
+                colors = ButtonDefaults.buttonColors(containerColor = BloopTeal),
+                modifier = Modifier.weight(1f)
+            ) { Text("Save world") }
+
+            // clears the grid for a fresh start, Undo can bring it back
+            OutlinedButton(
+                onClick = viewModel::newWorld,
+                enabled = cells.any { it.isNotEmpty() } || savedName.isNotEmpty()
+            ) { Text("New world") }
+        }
 
         // the result of the last save, an error wins over the saved name
         val error = saveError
