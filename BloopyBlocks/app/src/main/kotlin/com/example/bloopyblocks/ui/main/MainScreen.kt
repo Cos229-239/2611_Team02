@@ -67,6 +67,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.example.bloopyblocks.BloopyBlocksApplication
 import com.example.bloopyblocks.Settings
 import com.example.bloopyblocks.data.Block
@@ -243,7 +245,9 @@ onClick = {onItemClick(World) },
                             blocks = allBlocks.associateBy { it.id },
                             // Home only shows the world, tapping it does nothing here
                             onCellTapped = { _, _ -> },
-                            modifier = Modifier.fillMaxHeight()
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .semantics { contentDescription = "Your world" }
                         )
                     } else {
                         Box(
