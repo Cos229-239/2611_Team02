@@ -609,7 +609,10 @@ private fun GalleryNavigation(onBuild: () -> Unit, onDraw: () -> Unit) {
             selected = false,
             onClick = onBuild,
             icon = {
-                Box(Modifier.size(22.dp).background(BloopIconGray, RoundedCornerShape(6.dp)))
+                Icon(
+                    painter = painterResource(R.drawable.ic_build),
+                    contentDescription = "Build"
+                )
             },
             label = {
                 Text("Build", style = MaterialTheme.typography.bodyMedium)
@@ -619,7 +622,10 @@ private fun GalleryNavigation(onBuild: () -> Unit, onDraw: () -> Unit) {
             selected = false,
             onClick = onDraw,
             icon = {
-                Box(Modifier.size(22.dp).background(BloopIconGray, RoundedCornerShape(6.dp)))
+                Icon(
+                    painter = painterResource(R.drawable.ic_draw),
+                    contentDescription = "Draw"
+                )
             },
             label = {
                 Text("Draw", style = MaterialTheme.typography.bodyMedium)
@@ -629,7 +635,10 @@ private fun GalleryNavigation(onBuild: () -> Unit, onDraw: () -> Unit) {
             selected = true,
             onClick = {},
             icon = {
-                Box(Modifier.size(22.dp).background(BloopTeal, RoundedCornerShape(6.dp)))
+                Icon(
+                    painter = painterResource(R.drawable.ic_blocks),
+                    contentDescription = "My Blocks"
+                )
             },
             label = {
                 Text("My Blocks", style = MaterialTheme.typography.bodyMedium)
