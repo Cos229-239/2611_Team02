@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -66,10 +67,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.example.bloopyblocks.BloopyBlocksApplication
 import com.example.bloopyblocks.Settings
+import com.example.bloopyblocks.data.Block
 import com.example.bloopyblocks.data.BlockRepository
 import com.example.bloopyblocks.data.local.BlockEntity
+import com.example.bloopyblocks.ui.world.WorldGridView
+import com.example.bloopyblocks.ui.world.sampleBlocks
+import com.example.bloopyblocks.world.PrefsWorldDraftStore
 
 @Composable
 fun MainScreen(
@@ -78,6 +85,8 @@ fun MainScreen(
 ) {
     val context = LocalContext.current.applicationContext
     val appContainer = (context as BloopyBlocksApplication).appContainer
+    // the world the kid is building right now, saved on the phone by the World screen
+    val worldCells = remember { PrefsWorldDraftStore(context).load() }
     var repository by remember {
         mutableStateOf<BlockRepository?>(null)
     }
@@ -120,7 +129,7 @@ fun MainScreen(
                 }
 
                 is MainScreenUiState.Success -> {
-                    MainScreen(data = state.data, modifier = modifier, onItemClick = onItemClick)
+                    MainScreen(data = state.data, worldCells = worldCells, modifier = modifier, onItemClick = onItemClick)
                 }
 
                 is MainScreenUiState.Error -> {
@@ -136,7 +145,9 @@ fun MainScreen(
 internal fun MainScreen(
     data: List<BlockEntity>,
     modifier: Modifier = Modifier,
-    onItemClick: (NavKey) -> Unit = {}
+    onItemClick: (NavKey) -> Unit = {},
+    // the cells of the kid's current world, or null if they haven't built yet
+    worldCells: List<String>? = null
 ) {
     Scaffold(
         modifier = modifier,
@@ -220,12 +231,33 @@ onClick = {onItemClick(World) },
                 contentAlignment = Alignment.BottomCenter
             ) {
 
-                Box(
-                    modifier = Modifier
-                      .fillMaxWidth()
-                      .height(40.dp)
-                      .background(BloopGrass)
-                )
+
+                    // the kid's world if they've built something, otherwise the empty sky and grass
+                    if (worldCells != null && worldCells.any { it.isNotEmpty() }) {
+                        // the kid's drawn blocks plus the ready-made ones, so every placed block can be found
+                        val allBlocks = data
+                            .filter { it.pixels.size == 64 }
+                            .map { Block(id = it.id, name = it.name, pixels = it.pixels) } + sampleBlocks
+                        WorldGridView(
+                            cells = worldCells,
+                            width = 8,
+                            height = worldCells.size / 8,
+                            blocks = allBlocks.associateBy { it.id },
+                            // Home only shows the world, tapping it does nothing here
+                            onCellTapped = { _, _ -> },
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .semantics { contentDescription = "Your world" }
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(40.dp)
+                                .background(BloopGrass)
+                        )
+                    }
+
             }
             Row(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),

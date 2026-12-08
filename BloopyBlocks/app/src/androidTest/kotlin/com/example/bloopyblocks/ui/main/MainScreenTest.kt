@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import com.example.bloopyblocks.data.local.BlockEntity
 import org.junit.Before
@@ -45,6 +46,22 @@ class MainScreenTest {
     )
     composeTestRule.setContent { MainScreen(blocks) }
     composeTestRule.onNodeWithText("You have 2 blocks").assertExists()
+  }
+
+
+  // when the kid has built something, Home shows their world
+  @Test
+  fun homeScreen_withWorld_showsWorldPicture() {
+    val cells = List(64) { if (it >= 56) "grass" else "" }
+    composeTestRule.setContent { MainScreen(emptyList(), worldCells = cells) }
+    composeTestRule.onNodeWithContentDescription("Your world").assertExists()
+  }
+
+  // when the kid hasn't built anything yet, Home shows the empty sky and grass
+  @Test
+  fun homeScreen_noWorld_showsEmptySky() {
+    composeTestRule.setContent { MainScreen(emptyList(), worldCells = null) }
+    composeTestRule.onNodeWithContentDescription("Your world").assertDoesNotExist()
   }
 }
 
