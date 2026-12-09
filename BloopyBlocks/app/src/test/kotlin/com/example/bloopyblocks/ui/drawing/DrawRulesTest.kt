@@ -12,7 +12,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// painting, undo steps, anything drawn, the pop, the block's name, and the save
+// painting, undo steps, anything drawn, the pop, bloop's moves, the block's name, and the save
 class DrawRulesTest
 {
     // a pretend block store that keeps what's saved and can throw or hang
@@ -121,6 +121,58 @@ class DrawRulesTest
         assertEquals(0f, getPopGrow(0f), 0.001f)
         assertEquals(0.1f, getPopGrow(0.5f), 0.001f)
         assertEquals(0f, getPopGrow(1f), 0.001f)
+    }
+
+    // the hop and the jump are the numbers off the design, moments first, then wide, tall and dp up
+    @Test
+    fun hopAndJumpAreTheDesignsNumbers()
+    {
+        assertEquals(listOf(0f, 0.18f, 0.5f, 0.8f, 1f), DrawHop[0])
+        assertEquals(listOf(1f, 1.12f, 0.94f, 1.08f, 1f), DrawHop[1])
+        assertEquals(listOf(1f, 0.86f, 1.08f, 0.92f, 1f), DrawHop[2])
+        assertEquals(listOf(0f, 0f, 16f, 0f, 0f), DrawHop[3])
+        assertEquals(listOf(0f, 0.14f, 0.42f, 0.66f, 0.82f, 1f), DrawJump[0])
+        assertEquals(listOf(1f, 1.18f, 0.9f, 1.14f, 0.97f, 1f), DrawJump[1])
+        assertEquals(listOf(1f, 0.8f, 1.14f, 0.86f, 1.04f, 1f), DrawJump[2])
+        assertEquals(listOf(0f, 0f, 34f, 0f, 6f, 0f), DrawJump[3])
+    }
+
+    // a move's value lands on each moment's number and is eased out in between
+    @Test
+    fun moveValueHitsItsMoments()
+    {
+        assertEquals(1f, getMoveValue(DrawHop[0], DrawHop[1], 0f), 0.001f)
+        assertEquals(1.12f, getMoveValue(DrawHop[0], DrawHop[1], 0.18f), 0.001f)
+        assertEquals(16f, getMoveValue(DrawHop[0], DrawHop[3], 0.5f), 0.001f)
+        assertEquals(0f, getMoveValue(DrawHop[0], DrawHop[3], 1f), 0.001f)
+        // halfway between two moments he's past the straight 8 dp, that's the ease out
+        assertEquals(10.95f, getMoveValue(DrawHop[0], DrawHop[3], 0.34f), 0.1f)
+    }
+
+    // he crouches, cheers in the air, lands, then wears the picture he was handed
+    @Test
+    fun bloopWearsTheRightPicture()
+    {
+        assertEquals(DRAW_BLOOP_CROUCH, getMovePicture(DrawHop[0], 0.17f, DRAW_BLOOP_REST))
+        assertEquals(DRAW_BLOOP_CHEER, getMovePicture(DrawHop[0], 0.18f, DRAW_BLOOP_REST))
+        assertEquals(DRAW_BLOOP_CHEER, getMovePicture(DrawHop[0], 0.79f, DRAW_BLOOP_REST))
+        assertEquals(DRAW_BLOOP_LAND, getMovePicture(DrawHop[0], 0.8f, DRAW_BLOOP_REST))
+        assertEquals(DRAW_BLOOP_REST, getMovePicture(DrawHop[0], 1f, DRAW_BLOOP_REST))
+        assertEquals(DRAW_BLOOP_CROUCH, getMovePicture(DrawJump[0], 0.13f, DRAW_BLOOP_CHEER))
+        assertEquals(DRAW_BLOOP_CHEER, getMovePicture(DrawJump[0], 0.14f, DRAW_BLOOP_CHEER))
+        assertEquals(DRAW_BLOOP_LAND, getMovePicture(DrawJump[0], 0.66f, DRAW_BLOOP_CHEER))
+        assertEquals(DRAW_BLOOP_CHEER, getMovePicture(DrawJump[0], 1f, DRAW_BLOOP_CHEER))
+    }
+
+    // every third stroke is a cheer and the three take turns
+    @Test
+    fun cheersTakeTurns()
+    {
+        assertEquals(0, getCheerIndex(3, 3))
+        assertEquals(0, getCheerIndex(5, 3))
+        assertEquals(1, getCheerIndex(6, 3))
+        assertEquals(2, getCheerIndex(9, 3))
+        assertEquals(0, getCheerIndex(12, 3))
     }
 
     // painting changes one square, and a square off the grid changes nothing

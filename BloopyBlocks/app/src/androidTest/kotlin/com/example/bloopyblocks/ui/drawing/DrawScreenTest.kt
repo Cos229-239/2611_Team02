@@ -20,6 +20,8 @@ import com.example.bloopyblocks.data.BlockRepository
 import com.example.bloopyblocks.data.local.BlockEntity
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -148,6 +150,37 @@ class DrawScreenTest
         assertEquals(GridCardWhite, readGapColor(0))
     }
 
+    // bloop leans in while a finger paints, and on the third stroke he hops and his bubble says a cheer for 1700 ms
+    @Test
+    fun bloopLeansInThenCheersOnTheThirdStroke()
+    {
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onNodeWithContentDescription(GRID_LABEL).performTouchInput {
+            down(getSquareCenter(0, width))
+        }
+        composeTestRule.mainClock.advanceTimeBy(400)
+        assertTrue(state.isStroking.value)
+        assertEquals(1f, state.lean.value, 0.001f)
+        composeTestRule.onNodeWithContentDescription(GRID_LABEL).performTouchInput {
+            up()
+        }
+        tapSquare(1)
+        composeTestRule.mainClock.advanceTimeBy(400)
+        assertFalse(state.isStroking.value)
+        composeTestRule.onNodeWithText(DRAW_SAY_GOING).assertExists()
+        tapSquare(2)
+        // the hop started one frame in, so 304 of its 620 ms have run
+        composeTestRule.mainClock.advanceTimeBy(312)
+        assertEquals(304f / 620f, state.hop.value, 0.01f)
+        composeTestRule.onNodeWithText(DrawCheers[0]).assertExists()
+        // the hop is over and his words are still up at 1662 ms, then the standing line comes back
+        composeTestRule.mainClock.advanceTimeBy(1350)
+        assertEquals(1f, state.hop.value, 0.001f)
+        composeTestRule.onNodeWithText(DrawCheers[0]).assertExists()
+        composeTestRule.mainClock.advanceTimeBy(80)
+        composeTestRule.onNodeWithText(DRAW_SAY_GOING).assertExists()
+    }
+
     // undo takes back one whole stroke, then it has nothing left
     @Test
     fun undoTakesBackOneStroke()
@@ -249,6 +282,27 @@ class DrawScreenTest
         assertEquals(1, store.saved.size)
         assertEquals("Heart", store.saved[0].name)
         assertEquals(teal, Color(store.saved[0].pixels[0]))
+        assertEquals(1, homeTrips)
+    }
+
+    // after a good save bloop jumps on the popup with Saved! for 1100 ms, and only then the kid lands home
+    @Test
+    fun savedPopupStaysForTheJumpThenHome()
+    {
+        tapSquare(0)
+        composeTestRule.onNodeWithText(DRAW_WORD_SAVE_BLOCK).performClick()
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("Heart")
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onNodeWithText(DRAW_WORD_SAVE).performClick()
+        // the jump is 464 of its 900 ms in
+        composeTestRule.mainClock.advanceTimeBy(466)
+        assertEquals(464f / 900f, state.jump.value, 0.01f)
+        composeTestRule.mainClock.advanceTimeBy(594)
+        composeTestRule.onNodeWithText(DRAW_SAY_SAVED).assertExists()
+        composeTestRule.onNodeWithText(DRAW_WORD_SAVE).assertDoesNotExist()
+        assertEquals(0, homeTrips)
+        composeTestRule.mainClock.advanceTimeBy(100)
         assertEquals(1, homeTrips)
     }
 
