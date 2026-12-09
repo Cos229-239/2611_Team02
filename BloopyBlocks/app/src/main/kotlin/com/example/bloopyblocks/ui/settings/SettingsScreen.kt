@@ -2,6 +2,7 @@ package com.example.bloopyblocks.ui.settings
 
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,8 +18,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -29,11 +32,14 @@ import com.example.bloopyblocks.ui.theme.BloopDark
 import com.example.bloopyblocks.ui.theme.BloopTeal
 import com.example.bloopyblocks.ui.theme.BloopTitleFont
 
-// the settings screen , a back arrow, a title, and two switches for sound and vibration
+// the settings screen, a back arrow, a title, two switches for sound and vibration, and the language
 @Composable
 fun SettingsScreen(
     isSoundOn: Boolean,
     isVibrationOn: Boolean,
+    // the picked language, "en" or "es", and what happens when the kid picks one
+    language: String = "en",
+    onLanguageChange: (String) -> Unit = {},
     onSoundChange: (Boolean) -> Unit,
     onVibrationChange: (Boolean) -> Unit,
     onBack: () -> Unit= {}
@@ -62,6 +68,7 @@ fun SettingsScreen(
 
         SettingsRow(label = "Sound", isOn = isSoundOn, onChange = onSoundChange)
         SettingsRow(label = "Vibration", isOn = isVibrationOn, onChange = onVibrationChange)
+        LanguageRow(language = language, onChange = onLanguageChange)
 
     }
 }
@@ -98,5 +105,45 @@ private fun SettingsScreenPreview() {
         isVibrationOn = false,
         onSoundChange = {},
         onVibrationChange = {}
+    )
+}
+
+// one white row for the language, the name on the left and a button for each language on the right
+@Composable
+private fun LanguageRow(language: String, onChange: (String) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White, RoundedCornerShape(12.dp))
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = "Language",
+            fontSize = 18.sp,
+            fontFamily = BloopBodyFont,
+            color = BloopDark,
+            modifier = Modifier.weight(1f)
+        )
+        LanguageButton(text = "English", isPicked = language == "en", onClick = { onChange("en") })
+        LanguageButton(text = "Español", isPicked = language == "es", onClick = { onChange("es") })
+    }
+}
+
+// one language button, teal when it's the picked one
+@Composable
+private fun LanguageButton(text: String, isPicked: Boolean, onClick: () -> Unit) {
+    Text(
+        text = text,
+        fontSize = 16.sp,
+        fontFamily = BloopBodyFont,
+        color = if (isPicked) Color.White else BloopDark,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (isPicked) BloopTeal else BloopCream)
+            .clickable(onClick = onClick)
+            .semantics { selected = isPicked }
+            .padding(horizontal = 14.dp, vertical = 8.dp)
     )
 }
