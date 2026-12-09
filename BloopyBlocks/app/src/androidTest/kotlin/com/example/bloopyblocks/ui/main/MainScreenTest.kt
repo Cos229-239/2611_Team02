@@ -6,7 +6,11 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.navigation3.runtime.NavKey
+import com.example.bloopyblocks.World
 import com.example.bloopyblocks.data.local.BlockEntity
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -62,6 +66,17 @@ class MainScreenTest {
   fun homeScreen_noWorld_showsEmptySky() {
     composeTestRule.setContent { MainScreen(emptyList(), worldCells = null) }
     composeTestRule.onNodeWithContentDescription("Your world").assertDoesNotExist()
+  }
+
+
+  // tapping the world picture on Home opens the World screen
+  @Test
+  fun homeScreen_tapWorld_opensWorld() {
+    val cells = List(64) { if (it >= 56) "grass" else "" }
+    var opened: NavKey? = null
+    composeTestRule.setContent { MainScreen(emptyList(), onItemClick = { opened = it }, worldCells = cells) }
+    composeTestRule.onNodeWithContentDescription("Your world").performClick()
+    assertEquals(World, opened)
   }
 }
 

@@ -243,8 +243,8 @@ onClick = {onItemClick(World) },
                             width = 8,
                             height = worldCells.size / 8,
                             blocks = allBlocks.associateBy { it.id },
-                            // Home only shows the world, tapping it does nothing here
-                            onCellTapped = { _, _ -> },
+                            // tapping the world opens World so the kid can keep building
+                            onCellTapped = { _, _ -> onItemClick(World) },
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .semantics { contentDescription = "Your world" }
