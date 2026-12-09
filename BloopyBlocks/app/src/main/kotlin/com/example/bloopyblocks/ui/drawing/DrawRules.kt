@@ -1,5 +1,6 @@
 package com.example.bloopyblocks.ui.drawing
 
+import androidx.compose.animation.core.EaseOut
 import com.example.bloopyblocks.data.BlockRepository
 import com.example.bloopyblocks.data.local.BlockEntity
 import kotlin.math.PI
@@ -19,8 +20,50 @@ const val DRAW_ERASE_POT = 7
 const val DRAW_POP_GROW = 0.1f
 const val DRAW_POP_MS = 240
 
+// bloop cheers on every third stroke that put paint down, his words stay this long and his hop takes this long in ms
+const val DRAW_CHEER_EVERY = 3
+const val DRAW_CHEER_MS = 1700
+const val DRAW_HOP_MS = 620
+
+// the Saved! jump in ms, and how long the saved popup stays before home
+const val DRAW_JUMP_MS = 900
+const val DRAW_SAVED_MS = 1100
+
+// the pictures bloop wears, at rest, while a finger paints, and the three in a hop or jump
+const val DRAW_BLOOP_REST = 0
+const val DRAW_BLOOP_WATCH = 1
+const val DRAW_BLOOP_CROUCH = 2
+const val DRAW_BLOOP_CHEER = 3
+const val DRAW_BLOOP_LAND = 4
+
+// the rows of a move's table, its moments 0 to 1, then wide, tall and dp up at each
+const val DRAW_MOVE_TIMES = 0
+const val DRAW_MOVE_WIDE = 1
+const val DRAW_MOVE_TALL = 2
+const val DRAW_MOVE_UP = 3
+
+// the moments in a move where bloop leaves the ground and where he's back on it
+private const val DRAW_MOVE_TAKEOFF = 1
+private const val DRAW_MOVE_TOUCHDOWN = 3
+
 // how long a save can take before the phone copy gets checked, in ms
 private const val DRAW_SAVE_WAIT_MS = 5000L
+
+// the hop on a cheer, he squashes down, goes up stretched, lands wide and settles
+val DrawHop = listOf(
+    listOf(0f, 0.18f, 0.5f, 0.8f, 1f),
+    listOf(1f, 1.12f, 0.94f, 1.08f, 1f),
+    listOf(1f, 0.86f, 1.08f, 0.92f, 1f),
+    listOf(0f, 0f, 16f, 0f, 0f)
+)
+
+// the bigger Saved! jump, with one small bounce after he lands
+val DrawJump = listOf(
+    listOf(0f, 0.14f, 0.42f, 0.66f, 0.82f, 1f),
+    listOf(1f, 1.18f, 0.9f, 1.14f, 0.97f, 1f),
+    listOf(1f, 0.8f, 1.14f, 0.86f, 1.04f, 1f),
+    listOf(0f, 0f, 34f, 0f, 6f, 0f)
+)
 
 // the 8 pots in tray order, teal to dark, then 0 for erase
 val DrawPotColors = listOf(
@@ -84,6 +127,44 @@ fun findPaintedSquares(before: List<Int>, after: List<Int>): List<Int>
 fun getPopGrow(part: Float): Float
 {
     return sin(part * PI.toFloat()) * DRAW_POP_GROW
+}
+
+// returns one of a move's values at part, eased out between the two moments around it
+fun getMoveValue(times: List<Float>, values: List<Float>, part: Float): Float
+{
+    for (i in 1 until times.size)
+    {
+        if (part < times[i])
+        {
+            val along = EaseOut.transform((part - times[i - 1]) / (times[i] - times[i - 1]))
+            return values[i - 1] + (values[i] - values[i - 1]) * along
+        }
+    }
+    return values.last()
+}
+
+// returns the picture bloop wears at part of a move, crouch, cheer, land, then rest once it's over
+fun getMovePicture(times: List<Float>, part: Float, rest: Int): Int
+{
+    if (part >= 1f)
+    {
+        return rest
+    }
+    if (part < times[DRAW_MOVE_TAKEOFF])
+    {
+        return DRAW_BLOOP_CROUCH
+    }
+    if (part < times[DRAW_MOVE_TOUCHDOWN])
+    {
+        return DRAW_BLOOP_CHEER
+    }
+    return DRAW_BLOOP_LAND
+}
+
+// returns which cheer bloop is on after this many strokes, count cheers take turns from the third stroke
+fun getCheerIndex(strokes: Int, count: Int): Int
+{
+    return (strokes / DRAW_CHEER_EVERY + count - 1) % count
 }
 
 // returns typed with both ends trimmed, only spaces comes back empty
