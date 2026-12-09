@@ -2,7 +2,6 @@ package com.example.bloopyblocks.world
 
 import com.example.bloopyblocks.data.WorldMode
 
-// Bloop's lines on the world screen, all pre-written so no AI or typing is involved
 const val BLOOP_SAY_PICK = "Pick a block to start building!"
 const val BLOOP_SAY_PLACE = "Tap the grid to place it!"
 const val BLOOP_SAY_NICE = "Ooh, nice!"
