@@ -3,18 +3,25 @@ package com.example.bloopyblocks.ui.drawing
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.DpRect
 import androidx.test.espresso.Espresso
 import com.example.bloopyblocks.data.BlockRepository
 import com.example.bloopyblocks.data.local.BlockEntity
@@ -67,6 +74,14 @@ class DrawScreenTest
     private val yellow = Color(0xFFFFD166)
     private val coral = Color(0xFFFF7A66)
 
+    // more colors as plain numbers, blue and light blue, dark green, linen, white and the ring
+    private val blue = Color(0xFF6C8CFF)
+    private val lightBlue = Color(0xFFB3C4FF)
+    private val darkGreen = Color(0xFF4E9E3F)
+    private val linen = Color(0xFFE7E0D4)
+    private val white = Color(0xFFFFFFFF)
+    private val ring = Color(0xFF24324A)
+
     // what the screen remembers, where it saves, and how many times it asked to go home
     private val state = DrawScreenState()
     private val store = FakeBlockRepository()
@@ -104,6 +119,23 @@ class DrawScreenTest
         return picture.toPixelMap()[((center.x + next.x) / 2).toInt(), center.y.toInt()]
     }
 
+    // returns the color in the middle of a pot or shade, read off a picture of it
+    private fun readPieceColor(name: String): Color
+    {
+        val picture = composeTestRule.onNodeWithContentDescription(name).captureToImage()
+        return picture.toPixelMap()[picture.width / 2, picture.height / 2]
+    }
+
+    // returns the color 4.5 dp left of a piece, halfway down, right where its ring would be
+    private fun readRingColor(piece: DpRect): Color
+    {
+        val picture = composeTestRule.onRoot().captureToImage()
+        val density = composeTestRule.density.density
+        val x = (piece.left.value - 4.5f) * density
+        val y = (piece.top.value + piece.bottom.value) / 2 * density
+        return picture.toPixelMap()[x.toInt(), y.toInt()]
+    }
+
     // puts the draw screen up
     @Before
     fun setup()
@@ -129,6 +161,64 @@ class DrawScreenTest
         composeTestRule.onNodeWithContentDescription(DRAW_WORD_ERASE).performClick()
         tapSquare(0)
         assertEquals(GridEmptySquare, readSquareColor(0))
+    }
+
+    // a shade paints and the pot wears it, a new pot starts back in its own color, and fill takes the shade too
+    @Test
+    fun shadesPaintAndThePotWearsThem()
+    {
+        composeTestRule.onNodeWithContentDescription("Plain teal").assertIsSelected()
+        composeTestRule.onNodeWithContentDescription(DrawPotNames[3]).performClick()
+        composeTestRule.onNodeWithContentDescription("Plain blue").assertIsSelected()
+        tapSquare(0)
+        assertEquals(blue, readSquareColor(0))
+        composeTestRule.onNodeWithContentDescription("Light blue").performClick()
+        composeTestRule.onNodeWithContentDescription("Light blue").assertIsSelected()
+        composeTestRule.onNodeWithContentDescription("Plain blue").assertIsNotSelected()
+        composeTestRule.onNodeWithContentDescription(DrawPotNames[3]).assertIsSelected()
+        assertEquals(lightBlue, readPieceColor(DrawPotNames[3]))
+        // painting over plain blue with light blue has to take, it's a new color now
+        tapSquare(0)
+        assertEquals(lightBlue, readSquareColor(0))
+        composeTestRule.onNodeWithContentDescription(DrawPotNames[5]).performClick()
+        composeTestRule.onNodeWithContentDescription("Plain green").assertIsSelected()
+        assertEquals(blue, readPieceColor(DrawPotNames[3]))
+        composeTestRule.onNodeWithContentDescription("Dark green").performClick()
+        composeTestRule.onNodeWithText(DRAW_WORD_FILL).performClick()
+        tapSquare(1)
+        assertEquals(darkGreen, readSquareColor(63))
+    }
+
+    // erase has no shades to pick and no square wears a ring, and a pot brings them back
+    @Test
+    fun eraseHasNoShadesToPick()
+    {
+        // everything that picks like a radio button, the 12 pots and 3 shades
+        val picks = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        composeTestRule.onAllNodes(picks).assertCountEquals(15)
+        val lightTealBox = composeTestRule.onNodeWithContentDescription("Light teal").getUnclippedBoundsInRoot()
+        val plainTealBox = composeTestRule.onNodeWithContentDescription("Plain teal").getUnclippedBoundsInRoot()
+        assertEquals(ring, readRingColor(plainTealBox))
+        composeTestRule.onNodeWithContentDescription(DRAW_WORD_ERASE).performClick()
+        composeTestRule.onAllNodes(picks).assertCountEquals(12)
+        assertEquals(white, readRingColor(lightTealBox))
+        assertEquals(white, readRingColor(plainTealBox))
+        composeTestRule.onNodeWithContentDescription(DrawPotNames[0]).performClick()
+        composeTestRule.onNodeWithContentDescription("Plain teal").assertIsSelected()
+    }
+
+    // white's pot and own shade wear a linen rim, read 3 px in from the left, and it paints plain white
+    @Test
+    fun whiteHasARim()
+    {
+        val pot = composeTestRule.onNodeWithContentDescription(DrawPotNames[7]).captureToImage()
+        assertEquals(linen, pot.toPixelMap()[3, pot.height / 2])
+        composeTestRule.onNodeWithContentDescription(DrawPotNames[7]).performClick()
+        val shade = composeTestRule.onNodeWithContentDescription("Plain white").captureToImage()
+        assertEquals(linen, shade.toPixelMap()[3, shade.height / 2])
+        assertEquals(white, shade.toPixelMap()[shade.width / 2, shade.height / 2])
+        tapSquare(0)
+        assertEquals(white, readSquareColor(0))
     }
 
     // a painted square pops when the finger lifts, big enough to cover the gap beside it, then it settles back
@@ -317,6 +407,7 @@ class DrawScreenTest
         composeTestRule.onNodeWithText(DRAW_WORD_FILL).assertIsNotEnabled()
         composeTestRule.onNodeWithText(DRAW_WORD_SAVE_BLOCK).assertIsNotEnabled()
         composeTestRule.onNodeWithContentDescription(DrawPotNames[2]).assertIsNotEnabled()
+        composeTestRule.onNodeWithContentDescription("Light teal").assertIsNotEnabled()
         composeTestRule.onNodeWithText(DRAW_WORD_UNDO).performClick()
         assertEquals(1, state.pulses.intValue)
     }

@@ -175,6 +175,35 @@ class DrawRulesTest
         assertEquals(0, getCheerIndex(12, 3))
     }
 
+    // the 12 pots' shades are the design's numbers, erase is last with none, and each pot's own color is one of its shades
+    @Test
+    fun shadesAreTheDesignsNumbers()
+    {
+        val design = listOf(
+            0xFFA6E6DC.toInt(), 0xFF42C5B5.toInt(), 0xFF2A9D8F.toInt(),
+            0xFFFFE9AD.toInt(), 0xFFFFD166.toInt(), 0xFFE0A526.toInt(),
+            0xFFFFB7AA.toInt(), 0xFFFF7A66.toInt(), 0xFFD64A38.toInt(),
+            0xFFB3C4FF.toInt(), 0xFF6C8CFF.toInt(), 0xFF3F5BD6.toInt(),
+            0xFFE6BB98.toInt(), 0xFFC98A5B.toInt(), 0xFF8F5A33.toInt(),
+            0xFFB8E8AC.toInt(), 0xFF7CCB6B.toInt(), 0xFF4E9E3F.toInt(),
+            0xFF8C8C93.toInt(), 0xFF55555B.toInt(), 0xFF222226.toInt(),
+            0xFFFFFFFF.toInt(), 0xFFCDD3DE.toInt(), 0xFFA9B1BF.toInt(),
+            0xFFDCC8FF.toInt(), 0xFFB48CFF.toInt(), 0xFF7E55D6.toInt(),
+            0xFFFFCF9E.toInt(), 0xFFFF9F45.toInt(), 0xFFD9741A.toInt(),
+            0xFFFFC6E0.toInt(), 0xFFFF8FC0.toInt(), 0xFFD65A96.toInt(),
+            0, 0, 0
+        )
+        assertEquals(design, DrawShadeColors)
+        assertEquals(0xFFB3C4FF.toInt(), getShadeColor(3, 0))
+        assertEquals(listOf(1, 1, 1, 1, 1, 1, 2, 0, 1, 1, 1, 0), DrawOwnShades)
+        assertEquals(12, DrawPotColors.size)
+        assertEquals(11, DRAW_ERASE_POT)
+        for (pot in 0 until 12)
+        {
+            assertEquals(DrawPotColors[pot], getShadeColor(pot, DrawOwnShades[pot]))
+        }
+    }
+
     // painting changes one square, and a square off the grid changes nothing
     @Test
     fun paintChangesOneSquare()
