@@ -64,6 +64,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
@@ -133,7 +134,27 @@ const val DRAW_WORD_LEAVE = "Leave"
 
 // what talkback reads for the back arrow and for each pot, in tray order
 const val DRAW_LABEL_BACK = "Back"
-val DrawPotNames = listOf("Teal", "Yellow", "Coral", "Blue", "Brown", "Green", "Dark", DRAW_WORD_ERASE)
+val DrawPotNames = listOf(
+    "Teal", "Yellow", "Coral", "Blue",
+    "Brown", "Green", "Black", "White",
+    "Purple", "Orange", "Pink", DRAW_WORD_ERASE
+)
+
+// what talkback reads for each pot's three shades, erase's row is blank but stays, names get read once more as erase gets picked
+val DrawShadeNames = listOf(
+    "Light teal", "Plain teal", "Dark teal",
+    "Light yellow", "Plain yellow", "Dark yellow",
+    "Light coral", "Plain coral", "Dark coral",
+    "Light blue", "Plain blue", "Dark blue",
+    "Light brown", "Plain brown", "Dark brown",
+    "Light green", "Plain green", "Dark green",
+    "Light gray", "Gray", "Plain black",
+    "Plain white", "Light silver", "Silver",
+    "Light purple", "Plain purple", "Dark purple",
+    "Light orange", "Plain orange", "Dark orange",
+    "Light pink", "Plain pink", "Dark pink",
+    "", "", ""
+)
 
 // the back arrow, pots in a tray row, a pressed piece's shrink, and the fill spread and a color swap in ms
 private const val DRAW_BACK_ARROW = "←"
@@ -141,6 +162,12 @@ private const val DRAW_POTS_PER_ROW = 4
 private const val DRAW_PRESS_SCALE = 0.97f
 private const val DRAW_FILL_SPREAD_MS = 250
 private const val DRAW_SWAP_MS = 150
+
+// white's spot in the tray, a row is 4 pots and a shade, the gap before the shades is 2.5 of the others
+private const val DRAW_WHITE_POT = 7
+private const val DRAW_PIECES_ACROSS = 5
+private const val DRAW_SHADE_GAP_SCALE = 2.5f
+private const val DRAW_GAPS_ACROSS = DRAW_POTS_PER_ROW - 1 + DRAW_SHADE_GAP_SCALE
 
 // which popup is up, how a button looks, and the numbers behind the popups' moves
 private const val DRAW_POPUP_NONE = 0
@@ -183,6 +210,7 @@ private val DrawUndoWidth = 84.dp
 private val DrawFillWidth = 88.dp
 private val DrawFillHeight = 60.dp
 private val DrawPotSize = 56.dp
+private val DrawPotSmallSize = 48.dp
 private val DrawPotRowHeight = 64.dp
 private val DrawPieceRadius = 12.dp
 private val DrawPieceEdge = 3.dp
@@ -300,9 +328,10 @@ fun DrawRoute(onGoHome: () -> Unit)
 @Composable
 fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGoHome: () -> Unit)
 {
-    // the drawing, the picked pot and the undo steps live through a turn of the phone, each step is a whole grid
+    // the drawing, the picked pot, its shade and the undo steps live through a turn of the phone, each step is a whole grid
     val pixels = rememberSaveable { mutableStateOf(DrawEmptyGrid) }
     val pot = rememberSaveable { mutableIntStateOf(0) }
+    val shade = rememberSaveable { mutableIntStateOf(DrawOwnShades[0]) }
     val steps = rememberSaveable { mutableStateOf(emptyList<List<Int>>()) }
     // the block's id is made once, so a second try at saving uses the same one
     val blockId = rememberSaveable { UUID.randomUUID().toString() }
@@ -346,7 +375,7 @@ fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGo
     // the grid reports one square, painted in an open stroke, or filled from when Fill is on
     fun paint(index: Int)
     {
-        val color = DrawPotColors[pot.intValue]
+        val color = getShadeColor(pot.intValue, shade.intValue)
         if (state.isStroking.value)
         {
             pixels.value = paintSquare(pixels.value, index, color)
@@ -580,7 +609,7 @@ fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGo
     }
 
     // while a fill spreads the grid shows the patch growing out from the tapped square, that square first
-    val color = DrawPotColors[pot.intValue]
+    val color = getShadeColor(pot.intValue, shade.intValue)
     var shown = pixels.value
     if (state.isSpreading.value)
     {
@@ -618,7 +647,7 @@ fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGo
                     // the grid sits centered inside its margin
                     val gridLook = Modifier.align(Alignment.CenterHorizontally).padding(DrawGridMargin, 0.dp)
                     DrawGrid(shown, state.popped, getPopGrow(state.pop.value), color, mode, ::paint, ::startStroke, ::endStroke, gridLook)
-                    DrawTray(pot, isFree, Modifier.padding(DrawMargin, DrawMargin, DrawMargin, DrawGap))
+                    DrawTray(pot, shade, isFree, Modifier.padding(DrawMargin, DrawMargin, DrawMargin, DrawGap))
                     Spacer(Modifier.weight(1f))
                     // the row keeps room under it for the buttons' edges
                     Row(Modifier.padding(DrawMargin, 0.dp, DrawMargin, GridEdgeHeight), Arrangement.spacedBy(DrawGap))
@@ -910,38 +939,70 @@ private fun getPopupShell(state: DrawScreenState, modifier: Modifier): Modifier
     return shell.padding(DrawPopupPad)
 }
 
-// the white tray under the grid, 8 pots in 2 rows of 4
+// the white tray under the grid, 12 pots in 3 rows of 4, and the picked pot's 3 shades in a column on the right
 @Composable
-private fun DrawTray(pot: MutableIntState, isFree: Boolean, modifier: Modifier)
+private fun DrawTray(pot: MutableIntState, shade: MutableIntState, isFree: Boolean, modifier: Modifier)
 {
     val card = modifier
         .drawBehind { drawRaised(this, GridCardWhite, GridCardEdge, GridCardRadius, GridEdgeHeight) }
         .padding(DrawGap)
-    Column(card, Arrangement.spacedBy(DrawPotRowGap))
+    BoxWithConstraints(card)
     {
-        for (row in 0 until DrawPotColors.size / DRAW_POTS_PER_ROW)
+        // the room left after the pieces is shared out as gaps, the one before the shades is the wide one
+        val size = getPieceSize(maxWidth)
+        val gap = (maxWidth - size * DRAW_PIECES_ACROSS) / DRAW_GAPS_ACROSS
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically)
         {
-            Row(Modifier.fillMaxWidth().height(DrawPotRowHeight), Arrangement.SpaceAround, Alignment.CenterVertically)
+            Column(Modifier, Arrangement.spacedBy(DrawPotRowGap))
             {
-                for (col in 0 until DRAW_POTS_PER_ROW)
+                for (row in 0 until DrawPotColors.size / DRAW_POTS_PER_ROW)
                 {
-                    DrawPot(row * DRAW_POTS_PER_ROW + col, pot, isFree)
+                    Row(Modifier.height(DrawPotRowHeight), Arrangement.spacedBy(gap), Alignment.CenterVertically)
+                    {
+                        for (col in 0 until DRAW_POTS_PER_ROW)
+                        {
+                            DrawPot(row * DRAW_POTS_PER_ROW + col, pot, shade, isFree, size)
+                        }
+                    }
+                }
+            }
+            Column(Modifier, Arrangement.spacedBy(DrawPotRowGap))
+            {
+                for (slot in 0 until DRAW_SHADE_COUNT)
+                {
+                    DrawShade(slot, pot, shade, isFree, size)
                 }
             }
         }
     }
 }
 
-// one paint pot, a tap picks it and the picked one wears the ring, behind a popup it's plain gray
+// returns how big a pot or shade is, 56 until the gaps across would get tighter than the rows' gap, then 48
+private fun getPieceSize(width: Dp): Dp
+{
+    if ((width - DrawPotSize * DRAW_PIECES_ACROSS) / DRAW_GAPS_ACROSS < DrawPotRowGap)
+    {
+        return DrawPotSmallSize
+    }
+    return DrawPotSize
+}
+
+// one paint pot, a tap picks it in its own color, the picked one wears the ring and its shade, gray behind a popup
 @Composable
-private fun DrawPot(index: Int, pot: MutableIntState, isFree: Boolean)
+private fun DrawPot(index: Int, pot: MutableIntState, shade: MutableIntState, isFree: Boolean, size: Dp)
 {
     val source = remember { MutableInteractionSource() }
     val isPicked = pot.intValue == index
     var color = getSquareColor(DrawPotColors[index])
+    if (isPicked)
+    {
+        color = getSquareColor(getShadeColor(index, shade.intValue))
+    }
+    // a change of shade fades from the old color to the new, a popup grays it right away
+    var face = animateColorAsState(color, tween(DRAW_SWAP_MS)).value
     if (!isFree)
     {
-        color = BloopIconGray
+        face = BloopIconGray
     }
     var scale = 1f
     if (source.collectIsPressedAsState().value)
@@ -949,25 +1010,70 @@ private fun DrawPot(index: Int, pot: MutableIntState, isFree: Boolean)
         scale = DRAW_PRESS_SCALE
     }
 
-    // picks this pot
+    // picks this pot, back in its own color
     fun pick()
     {
         pot.intValue = index
+        shade.intValue = DrawOwnShades[index]
     }
 
+    val hasRim = index == DRAW_WHITE_POT && isFree
     val look = Modifier
-        .size(DrawPotSize)
+        .size(size)
         .scale(scale)
-        .drawBehind { drawPot(this, color, isPicked && isFree) }
+        .drawBehind { drawPiece(this, face, true, isPicked && isFree, hasRim) }
         .selectable(isPicked, source, null, isFree, Role.RadioButton, ::pick)
         .semantics { contentDescription = DrawPotNames[index] }
     Box(look, Alignment.Center)
     {
+        // big text on a small pot stays one line and spills past the circle a little instead of getting cut
         if (index == DRAW_ERASE_POT)
         {
-            Text(DRAW_WORD_ERASE, style = DrawTextStyle)
+            val word = Modifier.wrapContentWidth(Alignment.CenterHorizontally, true)
+            Text(DRAW_WORD_ERASE, word, style = DrawTextStyle, softWrap = false, maxLines = 1)
         }
     }
+}
+
+// one of the picked pot's shades, a tap picks it and it wears the ring, under erase it's an empty square
+@Composable
+private fun DrawShade(slot: Int, pot: MutableIntState, shade: MutableIntState, isFree: Boolean, size: Dp)
+{
+    val source = remember { MutableInteractionSource() }
+    val hasShades = pot.intValue != DRAW_ERASE_POT
+    val isPicked = hasShades && shade.intValue == slot
+    val paintColor = getShadeColor(pot.intValue, slot)
+    // a new pot's shades fade in over the old ones, a popup grays them right away
+    var face = animateColorAsState(getSquareColor(paintColor), tween(DRAW_SWAP_MS)).value
+    if (!isFree)
+    {
+        face = BloopIconGray
+    }
+    var scale = 1f
+    if (source.collectIsPressedAsState().value)
+    {
+        scale = DRAW_PRESS_SCALE
+    }
+
+    // picks this shade
+    fun pick()
+    {
+        shade.intValue = slot
+    }
+
+    val hasRim = paintColor == DrawPotColors[DRAW_WHITE_POT] && isFree
+    var look = Modifier
+        .size(size)
+        .scale(scale)
+        .drawBehind { drawPiece(this, face, false, isPicked && isFree, hasRim) }
+    // erase has no shades, so its squares take no taps and talkback skips them
+    if (hasShades)
+    {
+        look = look
+            .selectable(isPicked, source, null, isFree, Role.RadioButton, ::pick)
+            .semantics { contentDescription = DrawShadeNames[pot.intValue * DRAW_SHADE_COUNT + slot] }
+    }
+    Box(look)
 }
 
 // one raised button, teal on a dark edge when picked, gray and sunk flat when it can't be tapped
@@ -1034,15 +1140,40 @@ private fun drawRaised(scope: DrawScope, fill: Color, edge: Color, radius: Dp, e
     scope.drawRoundRect(fill, Offset(0f, 0f), scope.size, corner)
 }
 
-// draws a pot's circle, the picked one gets a dark ring with a white gap around it
-private fun drawPot(scope: DrawScope, color: Color, isPicked: Boolean)
+// draws a pot or shade, a pot is a square rounded all the way, picked gets a dark ring, white a linen rim
+private fun drawPiece(scope: DrawScope, color: Color, isRound: Boolean, isPicked: Boolean, hasRim: Boolean)
 {
-    val radius = scope.size.width / 2
+    var corner = toPx(scope, GridSquareRadius)
+    if (isRound)
+    {
+        corner = scope.size.width / 2
+    }
     val ring = toPx(scope, DrawRingWidth)
+    val rim = toPx(scope, DrawPieceEdge)
     if (isPicked)
     {
-        scope.drawCircle(BloopDark, radius + ring * 2)
-        scope.drawCircle(GridCardWhite, radius + ring)
+        drawSquare(scope, BloopDark, corner, ring * 2)
+        drawSquare(scope, GridCardWhite, corner, ring)
     }
-    scope.drawCircle(color, radius)
+    // the white pot sits on its edge, but the edge would poke into the ring so a picked one doesn't
+    if (isRound && hasRim && !isPicked)
+    {
+        scope.drawCircle(GridCardEdge, scope.size.width / 2, Offset(scope.center.x, scope.center.y + rim))
+    }
+    if (hasRim)
+    {
+        drawSquare(scope, GridCardEdge, corner, 0f)
+        drawSquare(scope, color, corner, -rim)
+    }
+    else
+    {
+        drawSquare(scope, color, corner, 0f)
+    }
+}
+
+// draws a rounded square grow px bigger than the piece on every side, its corner grows with it
+private fun drawSquare(scope: DrawScope, color: Color, corner: Float, grow: Float)
+{
+    val side = scope.size.width + grow * 2
+    scope.drawRoundRect(color, Offset(-grow, -grow), Size(side, side), CornerRadius(corner + grow, corner + grow))
 }

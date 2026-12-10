@@ -13,8 +13,9 @@ import kotlinx.coroutines.withTimeout
 const val DRAW_UNDO_MAX = 50
 const val DRAW_NAME_MAX = 16
 
-// the erase pot is the last one in the tray
-const val DRAW_ERASE_POT = 7
+// the erase pot is the last one in the tray, and every pot has this many shades
+const val DRAW_ERASE_POT = 11
+const val DRAW_SHADE_COUNT = 3
 
 // a popping square gets a tenth bigger at the top of its pop, and a pop takes this long in ms
 const val DRAW_POP_GROW = 0.1f
@@ -65,14 +66,40 @@ val DrawJump = listOf(
     listOf(0f, 0f, 34f, 0f, 6f, 0f)
 )
 
-// the 8 pots in tray order, teal to dark, then 0 for erase
+// the 12 pots in tray order, each pot's own color, teal to pink, then 0 for erase
 val DrawPotColors = listOf(
     0xFF42C5B5.toInt(), 0xFFFFD166.toInt(), 0xFFFF7A66.toInt(), 0xFF6C8CFF.toInt(),
-    0xFFC98A5B.toInt(), 0xFF7CCB6B.toInt(), 0xFF24324A.toInt(), 0
+    0xFFC98A5B.toInt(), 0xFF7CCB6B.toInt(), 0xFF222226.toInt(), 0xFFFFFFFF.toInt(),
+    0xFFB48CFF.toInt(), 0xFFFF9F45.toInt(), 0xFFFF8FC0.toInt(), 0
 )
+
+// every pot's three shades light to dark, a row per pot in tray order, then three 0s for erase
+val DrawShadeColors = listOf(
+    0xFFA6E6DC.toInt(), 0xFF42C5B5.toInt(), 0xFF2A9D8F.toInt(),
+    0xFFFFE9AD.toInt(), 0xFFFFD166.toInt(), 0xFFE0A526.toInt(),
+    0xFFFFB7AA.toInt(), 0xFFFF7A66.toInt(), 0xFFD64A38.toInt(),
+    0xFFB3C4FF.toInt(), 0xFF6C8CFF.toInt(), 0xFF3F5BD6.toInt(),
+    0xFFE6BB98.toInt(), 0xFFC98A5B.toInt(), 0xFF8F5A33.toInt(),
+    0xFFB8E8AC.toInt(), 0xFF7CCB6B.toInt(), 0xFF4E9E3F.toInt(),
+    0xFF8C8C93.toInt(), 0xFF55555B.toInt(), 0xFF222226.toInt(),
+    0xFFFFFFFF.toInt(), 0xFFCDD3DE.toInt(), 0xFFA9B1BF.toInt(),
+    0xFFDCC8FF.toInt(), 0xFFB48CFF.toInt(), 0xFF7E55D6.toInt(),
+    0xFFFFCF9E.toInt(), 0xFFFF9F45.toInt(), 0xFFD9741A.toInt(),
+    0xFFFFC6E0.toInt(), 0xFFFF8FC0.toInt(), 0xFFD65A96.toInt(),
+    0, 0, 0
+)
+
+// which of its three shades is a pot's own color, black's is its darkest and white's its lightest
+val DrawOwnShades = listOf(1, 1, 1, 1, 1, 1, 2, 0, 1, 1, 1, 0)
 
 // all 64 squares empty, where every drawing starts
 val DrawEmptyGrid = IntArray(GRID_SQUARE_COUNT).toList()
+
+// returns the color a pot paints with in one of its three shades
+fun getShadeColor(pot: Int, shade: Int): Int
+{
+    return DrawShadeColors[pot * DRAW_SHADE_COUNT + shade]
+}
 
 // returns a copy with the square at index painted, off the grid changes nothing
 fun paintSquare(pixels: List<Int>, index: Int, color: Int): List<Int>
