@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
@@ -26,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.bloopyblocks.R
 import com.example.bloopyblocks.ui.theme.BloopBodyFont
 import com.example.bloopyblocks.ui.theme.BloopCream
 import com.example.bloopyblocks.ui.theme.BloopDark
@@ -44,6 +46,8 @@ fun SettingsScreen(
     onVibrationChange: (Boolean) -> Unit,
     onBack: () -> Unit= {}
 ){
+    val backDescription = stringResource(R.string.settings_back)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -55,19 +59,19 @@ fun SettingsScreen(
         // back arrow, takes the kids back to home
         IconButton(
             onClick = onBack,
-            modifier= Modifier.semantics{ contentDescription = "Back"}
+            modifier= Modifier.semantics{ contentDescription = backDescription}
         ) {
             Text(text = "←" , fontSize = 28.sp, color = BloopDark)
         }
         Text(
-            text = "Settings",
+            text = stringResource(R.string.settings_title),
             fontSize = 32.sp,
             fontFamily = BloopTitleFont,
             color = BloopDark
         )
 
-        SettingsRow(label = "Sound", isOn = isSoundOn, onChange = onSoundChange)
-        SettingsRow(label = "Vibration", isOn = isVibrationOn, onChange = onVibrationChange)
+        SettingsRow(label = stringResource(R.string.settings_sound), isOn = isSoundOn, onChange = onSoundChange)
+        SettingsRow(label = stringResource(R.string.settings_vibration), isOn = isVibrationOn, onChange = onVibrationChange)
         LanguageRow(language = language, onChange = onLanguageChange)
 
     }
@@ -120,7 +124,7 @@ private fun LanguageRow(language: String, onChange: (String) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = "Language",
+            text = stringResource(R.string.settings_language),
             fontSize = 18.sp,
             fontFamily = BloopBodyFont,
             color = BloopDark,
