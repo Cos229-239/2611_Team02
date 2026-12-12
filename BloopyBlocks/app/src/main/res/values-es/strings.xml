@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">Bloopy Blocks</string>
+    <string name="settings_back">Volver</string>
+    <string name="settings_title">Opciones</string>
+    <string name="settings_sound">Sonido</string>
+    <string name="settings_vibration">Vibración</string>
+    <string name="settings_language">Idioma</string>
+    <string name="gallery_load_error">No podemos mostrar tus bloques.</string>
+    <string name="gallery_try_again">Inténtalo de nuevo</string>
+    <string name="gallery_back_home">Volver al inicio</string>
+    <string name="gallery_back">Volver</string>
+    <string name="gallery_title">Mis bloques</string>
+    <plurals name="gallery_blocks_created">
+        <item quantity="one">%1$d bloque</item>
+        <item quantity="other">%1$d bloques</item>
+    </plurals>
+    <string name="gallery_rename_title">Cambiar nombre</string>
+    <string name="gallery_rename_prompt">Escribe otro nombre para %1$s.</string>
+    <string name="gallery_block_name">Nombre</string>
+    <string name="gallery_rename_empty">Escribe un nombre.</string>
+    <string name="gallery_rename_error">No pudimos cambiar el nombre. Inténtalo otra vez.</string>
+    <string name="common_cancel">Cancelar</string>
+    <string name="common_save">Guardar</string>
+    <string name="gallery_delete_title">¿Borrar este bloque?</string>
+    <string name="gallery_delete_prompt">%1$s ya no estará en tus bloques.</string>
+    <string name="gallery_delete_error">No pudimos borrar el bloque. Inténtalo otra vez.</string>
+    <string name="common_delete">Borrar</string>
+    <string name="gallery_actions_for">Opciones para %1$s</string>
+    <string name="gallery_rename">Cambiar nombre</string>
+    <string name="gallery_artwork_description">Dibujo de %1$s con 8 por 8 cuadros</string>
+    <string name="gallery_new_block">Nuevo bloque</string>
+    <string name="gallery_empty_message">¡Dibuja tu primer bloque!\n¿Qué vas a crear?</string>
+    <string name="gallery_ready_message">¡Tus bloques están listos!\n¿Qué quieres hacer?</string>
+    <string name="gallery_bloop_description">Bloop</string>
+    <string name="gallery_build">Construir</string>
+    <string name="gallery_draw">Dibujar</string>
+</resources>
