@@ -12,7 +12,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// painting, undo steps, anything drawn, the pop, the block's name, and the save
+// painting, undo steps, anything drawn, the pop, bloop's moves, the block's name, and the save
 class DrawRulesTest
 {
     // a pretend block store that keeps what's saved and can throw or hang
@@ -121,6 +121,87 @@ class DrawRulesTest
         assertEquals(0f, getPopGrow(0f), 0.001f)
         assertEquals(0.1f, getPopGrow(0.5f), 0.001f)
         assertEquals(0f, getPopGrow(1f), 0.001f)
+    }
+
+    // the hop and the jump are the numbers off the design, moments first, then wide, tall and dp up
+    @Test
+    fun hopAndJumpAreTheDesignsNumbers()
+    {
+        assertEquals(listOf(0f, 0.18f, 0.5f, 0.8f, 1f), DrawHop[0])
+        assertEquals(listOf(1f, 1.12f, 0.94f, 1.08f, 1f), DrawHop[1])
+        assertEquals(listOf(1f, 0.86f, 1.08f, 0.92f, 1f), DrawHop[2])
+        assertEquals(listOf(0f, 0f, 16f, 0f, 0f), DrawHop[3])
+        assertEquals(listOf(0f, 0.14f, 0.42f, 0.66f, 0.82f, 1f), DrawJump[0])
+        assertEquals(listOf(1f, 1.18f, 0.9f, 1.14f, 0.97f, 1f), DrawJump[1])
+        assertEquals(listOf(1f, 0.8f, 1.14f, 0.86f, 1.04f, 1f), DrawJump[2])
+        assertEquals(listOf(0f, 0f, 34f, 0f, 6f, 0f), DrawJump[3])
+    }
+
+    // a move's value lands on each moment's number and is eased out in between
+    @Test
+    fun moveValueHitsItsMoments()
+    {
+        assertEquals(1f, getMoveValue(DrawHop[0], DrawHop[1], 0f), 0.001f)
+        assertEquals(1.12f, getMoveValue(DrawHop[0], DrawHop[1], 0.18f), 0.001f)
+        assertEquals(16f, getMoveValue(DrawHop[0], DrawHop[3], 0.5f), 0.001f)
+        assertEquals(0f, getMoveValue(DrawHop[0], DrawHop[3], 1f), 0.001f)
+        // halfway between two moments he's past the straight 8 dp, that's the ease out
+        assertEquals(10.95f, getMoveValue(DrawHop[0], DrawHop[3], 0.34f), 0.1f)
+    }
+
+    // he crouches, cheers in the air, lands, then wears the picture he was handed
+    @Test
+    fun bloopWearsTheRightPicture()
+    {
+        assertEquals(DRAW_BLOOP_CROUCH, getMovePicture(DrawHop[0], 0.17f, DRAW_BLOOP_REST))
+        assertEquals(DRAW_BLOOP_CHEER, getMovePicture(DrawHop[0], 0.18f, DRAW_BLOOP_REST))
+        assertEquals(DRAW_BLOOP_CHEER, getMovePicture(DrawHop[0], 0.79f, DRAW_BLOOP_REST))
+        assertEquals(DRAW_BLOOP_LAND, getMovePicture(DrawHop[0], 0.8f, DRAW_BLOOP_REST))
+        assertEquals(DRAW_BLOOP_REST, getMovePicture(DrawHop[0], 1f, DRAW_BLOOP_REST))
+        assertEquals(DRAW_BLOOP_CROUCH, getMovePicture(DrawJump[0], 0.13f, DRAW_BLOOP_CHEER))
+        assertEquals(DRAW_BLOOP_CHEER, getMovePicture(DrawJump[0], 0.14f, DRAW_BLOOP_CHEER))
+        assertEquals(DRAW_BLOOP_LAND, getMovePicture(DrawJump[0], 0.66f, DRAW_BLOOP_CHEER))
+        assertEquals(DRAW_BLOOP_CHEER, getMovePicture(DrawJump[0], 1f, DRAW_BLOOP_CHEER))
+    }
+
+    // every third stroke is a cheer and the three take turns
+    @Test
+    fun cheersTakeTurns()
+    {
+        assertEquals(0, getCheerIndex(3, 3))
+        assertEquals(0, getCheerIndex(5, 3))
+        assertEquals(1, getCheerIndex(6, 3))
+        assertEquals(2, getCheerIndex(9, 3))
+        assertEquals(0, getCheerIndex(12, 3))
+    }
+
+    // the 12 pots' shades are the design's numbers, erase is last with none, and each pot's own color is one of its shades
+    @Test
+    fun shadesAreTheDesignsNumbers()
+    {
+        val design = listOf(
+            0xFFA6E6DC.toInt(), 0xFF42C5B5.toInt(), 0xFF2A9D8F.toInt(),
+            0xFFFFE9AD.toInt(), 0xFFFFD166.toInt(), 0xFFE0A526.toInt(),
+            0xFFFFB7AA.toInt(), 0xFFFF7A66.toInt(), 0xFFD64A38.toInt(),
+            0xFFB3C4FF.toInt(), 0xFF6C8CFF.toInt(), 0xFF3F5BD6.toInt(),
+            0xFFE6BB98.toInt(), 0xFFC98A5B.toInt(), 0xFF8F5A33.toInt(),
+            0xFFB8E8AC.toInt(), 0xFF7CCB6B.toInt(), 0xFF4E9E3F.toInt(),
+            0xFF8C8C93.toInt(), 0xFF55555B.toInt(), 0xFF222226.toInt(),
+            0xFFFFFFFF.toInt(), 0xFFCDD3DE.toInt(), 0xFFA9B1BF.toInt(),
+            0xFFDCC8FF.toInt(), 0xFFB48CFF.toInt(), 0xFF7E55D6.toInt(),
+            0xFFFFCF9E.toInt(), 0xFFFF9F45.toInt(), 0xFFD9741A.toInt(),
+            0xFFFFC6E0.toInt(), 0xFFFF8FC0.toInt(), 0xFFD65A96.toInt(),
+            0, 0, 0
+        )
+        assertEquals(design, DrawShadeColors)
+        assertEquals(0xFFB3C4FF.toInt(), getShadeColor(3, 0))
+        assertEquals(listOf(1, 1, 1, 1, 1, 1, 2, 0, 1, 1, 1, 0), DrawOwnShades)
+        assertEquals(12, DrawPotColors.size)
+        assertEquals(11, DRAW_ERASE_POT)
+        for (pot in 0 until 12)
+        {
+            assertEquals(DrawPotColors[pot], getShadeColor(pot, DrawOwnShades[pot]))
+        }
     }
 
     // painting changes one square, and a square off the grid changes nothing

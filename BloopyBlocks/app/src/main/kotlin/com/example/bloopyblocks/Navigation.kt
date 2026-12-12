@@ -87,6 +87,7 @@ fun MainNavigation() {
           val settingsRepository = remember { SettingsRepository(context) }
           val isSoundOn by settingsRepository.isSoundOn.collectAsState(initial = true)
           val isVibrationOn by settingsRepository.isVibrationOn.collectAsState(initial = true)
+          val language by settingsRepository.language.collectAsState(initial = "en")
           val scope = rememberCoroutineScope()
 
           SettingsScreen(
@@ -95,6 +96,9 @@ fun MainNavigation() {
             // when the kid flips a switch, it gets saved on the phone
             onSoundChange = { scope.launch { settingsRepository.setSoundOn(it) } },
             onVibrationChange = { scope.launch { settingsRepository.setVibrationOn(it) } },
+            language = language,
+            // saves the picked language, the app switches to it next week
+            onLanguageChange = { scope.launch { settingsRepository.setLanguage(it) } },
             // back from settings goes to Home, same as the other screens
             onBack = {
               while (backStack.size > 1) {

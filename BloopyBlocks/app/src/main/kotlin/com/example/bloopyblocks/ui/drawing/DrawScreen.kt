@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -19,16 +20,23 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
@@ -56,6 +64,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
@@ -68,9 +77,11 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -104,6 +115,10 @@ const val DRAW_WORD_UNDO = "Undo"
 const val DRAW_WORD_FILL = "Fill"
 const val DRAW_WORD_ERASE = "Erase"
 
+// what bloop says on a cheer, in turn, and on the popup after a good save
+val DrawCheers = listOf("I love it!", "So cool!", DRAW_SAY_FILLED)
+const val DRAW_SAY_SAVED = "Saved!"
+
 // the words on the two popups and on the button that opens the save one
 const val DRAW_WORD_SAVE_BLOCK = "Save Block"
 const val DRAW_SAY_NAME = "Name your block"
@@ -119,7 +134,27 @@ const val DRAW_WORD_LEAVE = "Leave"
 
 // what talkback reads for the back arrow and for each pot, in tray order
 const val DRAW_LABEL_BACK = "Back"
-val DrawPotNames = listOf("Teal", "Yellow", "Coral", "Blue", "Brown", "Green", "Dark", DRAW_WORD_ERASE)
+val DrawPotNames = listOf(
+    "Teal", "Yellow", "Coral", "Blue",
+    "Brown", "Green", "Black", "White",
+    "Purple", "Orange", "Pink", DRAW_WORD_ERASE
+)
+
+// what talkback reads for each pot's three shades, erase's row is blank but stays, names get read once more as erase gets picked
+val DrawShadeNames = listOf(
+    "Light teal", "Plain teal", "Dark teal",
+    "Light yellow", "Plain yellow", "Dark yellow",
+    "Light coral", "Plain coral", "Dark coral",
+    "Light blue", "Plain blue", "Dark blue",
+    "Light brown", "Plain brown", "Dark brown",
+    "Light green", "Plain green", "Dark green",
+    "Light gray", "Gray", "Plain black",
+    "Plain white", "Light silver", "Silver",
+    "Light purple", "Plain purple", "Dark purple",
+    "Light orange", "Plain orange", "Dark orange",
+    "Light pink", "Plain pink", "Dark pink",
+    "", "", ""
+)
 
 // the back arrow, pots in a tray row, a pressed piece's shrink, and the fill spread and a color swap in ms
 private const val DRAW_BACK_ARROW = "←"
@@ -127,6 +162,12 @@ private const val DRAW_POTS_PER_ROW = 4
 private const val DRAW_PRESS_SCALE = 0.97f
 private const val DRAW_FILL_SPREAD_MS = 250
 private const val DRAW_SWAP_MS = 150
+
+// white's spot in the tray, a row is 4 pots and a shade, the gap before the shades is 2.5 of the others
+private const val DRAW_WHITE_POT = 7
+private const val DRAW_PIECES_ACROSS = 5
+private const val DRAW_SHADE_GAP_SCALE = 2.5f
+private const val DRAW_GAPS_ACROSS = DRAW_POTS_PER_ROW - 1 + DRAW_SHADE_GAP_SCALE
 
 // which popup is up, how a button looks, and the numbers behind the popups' moves
 private const val DRAW_POPUP_NONE = 0
@@ -143,6 +184,17 @@ private const val DRAW_PULSE_HALF_MS = 100
 private const val DRAW_PULSE_SCALE = 1.03f
 private val DrawShakeSwings = listOf(8f, -6f, 4f, -2f, 0f)
 
+// bloop's lean while a finger paints, in degrees, dp up and ms, then his pictures in the order of the DRAW_BLOOP numbers
+private const val DRAW_LEAN_TILT = -8f
+private const val DRAW_LEAN_LIFT = 2f
+private const val DRAW_LEAN_MS = 200
+private val DrawBloopPictures = listOf(
+    R.drawable.bloop_clapping, R.drawable.bloop_watching, R.drawable.bloop_crouching, R.drawable.bloop_cheering, R.drawable.bloop_landing
+)
+
+// he squashes and tilts from the middle of his feet
+private val DrawBloopFeet = TransformOrigin(0.5f, 1f)
+
 // spacing from the design, the margin is also the gap above the tray and the gap is also the tray's padding
 private val DrawMargin = 20.dp
 private val DrawGap = 12.dp
@@ -158,6 +210,7 @@ private val DrawUndoWidth = 84.dp
 private val DrawFillWidth = 88.dp
 private val DrawFillHeight = 60.dp
 private val DrawPotSize = 56.dp
+private val DrawPotSmallSize = 48.dp
 private val DrawPotRowHeight = 64.dp
 private val DrawPieceRadius = 12.dp
 private val DrawPieceEdge = 3.dp
@@ -166,7 +219,7 @@ private val DrawBubblePadX = 14.dp
 private val DrawBubblePadY = 10.dp
 private val DrawRingWidth = 3.dp
 
-// popup sizes from the design, the shell's corner and padding are both 24, then the picture, line, button and bloop
+// popup sizes from the design, the shell's corner and padding are both 24, then the picture, line, button, and bloop sitting or jumping
 private val DrawPopupWidth = 351.dp
 private val DrawPopupSide = 30.dp
 private val DrawPopupPad = 24.dp
@@ -177,6 +230,7 @@ private val DrawLineHeight = 22.dp
 private val DrawPopButtonHeight = 52.dp
 private val DrawSitSize = 88.dp
 private val DrawSitDrop = 16.dp
+private val DrawJumpSize = 96.dp
 
 // the darker teal under a main button, the team's colors don't have it yet
 private val DrawTealEdge = Color(0xFF2A9D8F)
@@ -203,11 +257,23 @@ class DrawScreenState
     val spread = Animatable(0f)
     var before = DrawEmptyGrid
     var patch = emptyList<Int>()
-    var isStroking = false
+    val isStroking = mutableStateOf(false)
 
     // how far a pop has run 0 to 1, and the squares that pop
     val pop = Animatable(0f)
     var popped = emptyList<Int>()
+
+    // bloop's lean, hop and cheer clocks run 0 to 1, and the strokes that put paint down
+    val lean = Animatable(0f)
+    val hop = Animatable(1f)
+    val cheer = Animatable(1f)
+    val strokes = mutableIntStateOf(0)
+
+    // a good save swaps the save popup to bloop and Saved!, its show, his jump and its stay run 0 to 1
+    val isSaved = mutableStateOf(false)
+    val savedShow = Animatable(0f)
+    val jump = Animatable(0f)
+    val saved = Animatable(0f)
 
     // which popup is up, taps behind it, the typed name, the line under the name field, and a save still running
     val popup = mutableIntStateOf(DRAW_POPUP_NONE)
@@ -262,12 +328,22 @@ fun DrawRoute(onGoHome: () -> Unit)
 @Composable
 fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGoHome: () -> Unit)
 {
-    // the drawing, the picked pot and the undo steps live through a turn of the phone, each step is a whole grid
+    // the drawing, the picked pot, its shade and the undo steps live through a turn of the phone, each step is a whole grid
     val pixels = rememberSaveable { mutableStateOf(DrawEmptyGrid) }
     val pot = rememberSaveable { mutableIntStateOf(0) }
+    val shade = rememberSaveable { mutableIntStateOf(DrawOwnShades[0]) }
     val steps = rememberSaveable { mutableStateOf(emptyList<List<Int>>()) }
     // the block's id is made once, so a second try at saving uses the same one
     val blockId = rememberSaveable { UUID.randomUUID().toString() }
+    // a turn of the phone cuts Saved! short, so the save is remembered and the kid still lands home
+    val isDone = rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit)
+    {
+        if (isDone.value)
+        {
+            onGoHome()
+        }
+    }
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -299,8 +375,8 @@ fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGo
     // the grid reports one square, painted in an open stroke, or filled from when Fill is on
     fun paint(index: Int)
     {
-        val color = DrawPotColors[pot.intValue]
-        if (state.isStroking)
+        val color = getShadeColor(pot.intValue, shade.intValue)
+        if (state.isStroking.value)
         {
             pixels.value = paintSquare(pixels.value, index, color)
         }
@@ -310,19 +386,41 @@ fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGo
         }
     }
 
-    // a finger went down to paint, keep the grid from before it, and nothing pops while it's down
+    // reads the phone's Remove animations setting, a popup and a stroke both ask as they start
+    fun readMotion()
+    {
+        state.isMotionOff = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }
+
+    // runs a clock from 0 to 1 over time ms at full speed, so it keeps its time with Remove animations on
+    fun runClock(clock: Animatable<Float, AnimationVector1D>, time: Int)
+    {
+        scope.launch(DrawFullSpeed())
+        {
+            clock.snapTo(0f)
+            clock.animateTo(1f, tween(time, 0, LinearEasing))
+        }
+    }
+
+    // a finger went down to paint, keep the grid from before it, nothing pops while it's down, and bloop stops a hop to lean in
     fun startStroke()
     {
-        state.isStroking = true
+        state.isStroking.value = true
         state.before = pixels.value
         state.hasJustFilled.value = false
         state.popped = emptyList()
+        readMotion()
+        scope.launch {
+            state.hop.snapTo(1f)
+            state.lean.snapTo(0f)
+            state.lean.animateTo(1f, tween(DRAW_LEAN_MS, 0, EaseOut))
+        }
     }
 
-    // the finger lifted, a stroke that changed something is one undo step and the squares it painted pop
+    // the finger lifted, bloop sits back up, a stroke that changed something is one undo step and the squares it painted pop
     fun endStroke()
     {
-        state.isStroking = false
+        state.isStroking.value = false
         steps.value = addUndoStep(steps.value, state.before, pixels.value)
         // a stroke cut short by Fill or a popup doesn't pop, that finger can still be down
         if (state.isFillOn.value || state.popup.intValue != DRAW_POPUP_NONE)
@@ -330,9 +428,21 @@ fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGo
             return
         }
         state.popped = findPaintedSquares(state.before, pixels.value)
+        // a stroke that put no paint down pops nothing and doesn't count toward a cheer
+        if (state.popped.isEmpty())
+        {
+            return
+        }
         scope.launch {
             state.pop.snapTo(0f)
             state.pop.animateTo(1f, tween(DRAW_POP_MS, 0, LinearEasing))
+        }
+        // on every third stroke bloop hops and his bubble borrows a cheer
+        state.strokes.intValue++
+        if (state.strokes.intValue % DRAW_CHEER_EVERY == 0)
+        {
+            runClock(state.hop, DRAW_HOP_MS)
+            runClock(state.cheer, DRAW_CHEER_MS)
         }
     }
 
@@ -377,8 +487,7 @@ fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGo
         {
             state.saveOrigin = state.saveMineCenter
         }
-        // the phone's Remove animations setting, read as the popup opens
-        state.isMotionOff = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        readMotion()
         state.popup.intValue = which
         show(state.leaveShow, which == DRAW_POPUP_LEAVE)
         show(state.saveShow, which == DRAW_POPUP_SAVE)
@@ -463,7 +572,7 @@ fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGo
         }
     }
 
-    // the popup's Save, a name saves the block once and the kid lands home, a save that fails says so
+    // the popup's Save, a name saves the block once, bloop jumps with Saved! and the kid lands home, a save that fails says so
     fun save()
     {
         if (state.isSaving.value || state.popup.intValue != DRAW_POPUP_SAVE)
@@ -478,9 +587,16 @@ fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGo
         }
         state.isSaving.value = true
         show(state.lineShow, false)
-        scope.launch {
+        scope.launch(DrawFullSpeed())
+        {
             if (saveBlock(repositories, BlockEntity(blockId, name, pixels.value)))
             {
+                // the popup stays for the jump at full speed, so it waits the same with Remove animations on
+                isDone.value = true
+                state.isSaved.value = true
+                show(state.savedShow, true)
+                runClock(state.jump, DRAW_JUMP_MS)
+                state.saved.animateTo(1f, tween(DRAW_SAVED_MS, 0, LinearEasing))
                 onGoHome()
             }
             else
@@ -493,7 +609,7 @@ fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGo
     }
 
     // while a fill spreads the grid shows the patch growing out from the tapped square, that square first
-    val color = DrawPotColors[pot.intValue]
+    val color = getShadeColor(pot.intValue, shade.intValue)
     var shown = pixels.value
     if (state.isSpreading.value)
     {
@@ -517,19 +633,21 @@ fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGo
     // the popups sit outside the phone's bars padding, so the spot they grow from lines up with the buttons
     Box(Modifier.fillMaxSize().background(BloopCream))
     {
-        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding())
+        // the top bar's padding sits inside the page, so bloop's hop isn't cut off
+        val bars = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(bars))
         {
             // the page is at least the screen's height less the room kept for the tabs, so the spare space lands above Fill
             val pageHeight = maxHeight - DrawTabRoom
             Column(Modifier.fillMaxSize().verticalScroll(scroll, scroll.maxValue > 0))
             {
-                Column(Modifier.heightIn(pageHeight))
+                Column(Modifier.heightIn(pageHeight).safeDrawingPadding())
                 {
                     DrawTopRow(state, getBloopLine(state, pixels.value), steps.value.size > 0 && isFree, isFree, ::goBack, ::undo)
                     // the grid sits centered inside its margin
                     val gridLook = Modifier.align(Alignment.CenterHorizontally).padding(DrawGridMargin, 0.dp)
                     DrawGrid(shown, state.popped, getPopGrow(state.pop.value), color, mode, ::paint, ::startStroke, ::endStroke, gridLook)
-                    DrawTray(pot, isFree, Modifier.padding(DrawMargin, DrawMargin, DrawMargin, DrawGap))
+                    DrawTray(pot, shade, isFree, Modifier.padding(DrawMargin, DrawMargin, DrawMargin, DrawGap))
                     Spacer(Modifier.weight(1f))
                     // the row keeps room under it for the buttons' edges
                     Row(Modifier.padding(DrawMargin, 0.dp, DrawMargin, GridEdgeHeight), Arrangement.spacedBy(DrawGap))
@@ -549,6 +667,11 @@ fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGo
                 // the room for the tabs gives before anything scrolls
                 Spacer(Modifier.weight(1f, false).height(DrawTabRoom))
             }
+            // once the page has scrolled, a cream strip keeps it from showing under the phone's top bar
+            if (scroll.value > 0)
+            {
+                Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.safeDrawing).background(BloopCream))
+            }
             // nothing behind takes a tap while a fill spreads or a popup is up, a tap there only nudges the popup
             if (state.isSpreading.value || !isFree)
             {
@@ -560,7 +683,11 @@ fun DrawScreen(repositories: List<BlockRepository>, state: DrawScreenState, onGo
         {
             DrawLeavePopup(state, pixels.value, ::askName, ::closePopup, ::leave)
         }
-        if (state.popup.intValue == DRAW_POPUP_SAVE || state.saveShow.value > 0f)
+        if (state.isSaved.value)
+        {
+            DrawSavedPopup(state)
+        }
+        else if (state.popup.intValue == DRAW_POPUP_SAVE || state.saveShow.value > 0f)
         {
             DrawSavePopup(state, pixels.value, ::type, ::closePopup, ::save)
         }
@@ -577,6 +704,11 @@ private fun getBloopLine(state: DrawScreenState, pixels: List<Int>): String
     if (state.hasJustFilled.value)
     {
         return DRAW_SAY_FILLED
+    }
+    // a cheer borrows the bubble while its clock runs, Fill's own lines come first
+    if (state.cheer.isRunning)
+    {
+        return DrawCheers[getCheerIndex(state.strokes.intValue, DrawCheers.size)]
     }
     if (hasDrawing(pixels))
     {
@@ -600,9 +732,9 @@ private fun paintPatch(pixels: List<Int>, patch: List<Int>, count: Int, color: I
 @Composable
 private fun DrawTopRow(state: DrawScreenState, line: String, canUndo: Boolean, isFree: Boolean, onBack: () -> Unit, onUndo: () -> Unit)
 {
-    // bloop and his bubble leave their seat while he sits on the leave popup, their spot is kept
+    // bloop and his bubble leave their seat while he sits on the leave popup or jumps on the saved one, their spot is kept
     var seat = 1f
-    if (state.popup.intValue == DRAW_POPUP_LEAVE || state.leaveShow.value > 0f)
+    if (state.popup.intValue == DRAW_POPUP_LEAVE || state.leaveShow.value > 0f || state.isSaved.value)
     {
         seat = 0f
     }
@@ -621,9 +753,55 @@ private fun DrawTopRow(state: DrawScreenState, line: String, canUndo: Boolean, i
             .semantics { contentDescription = DRAW_LABEL_BACK }
             .onGloballyPositioned { state.backCenter = it.localToRoot(Offset(it.size.width / 2f, it.size.height / 2f)) }
         DrawButton(DRAW_BACK_ARROW, DrawArrowStyle, DRAW_LOOK_WHITE, false, isFree, backLook, onBack)
-        Image(painterResource(R.drawable.bloop_clapping), null, Modifier.size(DrawBloopSize).alpha(seat))
+        // bloop claps at rest, and watches and leans in while a finger paints
+        var rest = DRAW_BLOOP_REST
+        var lean = 0f
+        if (state.isStroking.value)
+        {
+            rest = DRAW_BLOOP_WATCH
+            lean = state.lean.value
+        }
+        DrawBloop(state, DrawHop, state.hop.value, rest, lean, Modifier.size(DrawBloopSize).alpha(seat))
         Text(line, bubble, style = DrawTextStyle)
         DrawButton(DRAW_WORD_UNDO, DrawTextStyle, DRAW_LOOK_WHITE, false, canUndo, Modifier.size(DrawUndoWidth, DrawBackSize), onUndo)
+    }
+}
+
+// bloop at part of a move, squashed and tilted from his feet, with Remove animations on he holds still and cheers through it
+@Composable
+private fun DrawBloop(state: DrawScreenState, move: List<List<Float>>, part: Float, rest: Int, lean: Float, modifier: Modifier)
+{
+    val times = move[DRAW_MOVE_TIMES]
+    var picture = getMovePicture(times, part, rest)
+    var look = modifier
+    if (state.isMotionOff && part < 1f)
+    {
+        picture = DRAW_BLOOP_CHEER
+    }
+    if (!state.isMotionOff)
+    {
+        look = modifier.graphicsLayer {
+            scaleX = getMoveValue(times, move[DRAW_MOVE_WIDE], part)
+            scaleY = getMoveValue(times, move[DRAW_MOVE_TALL], part)
+            translationY = -(getMoveValue(times, move[DRAW_MOVE_UP], part) + DRAW_LEAN_LIFT * lean) * density
+            rotationZ = DRAW_LEAN_TILT * lean
+            transformOrigin = DrawBloopFeet
+        }
+    }
+    // his feet stay on the same line whichever picture he wears
+    Image(painterResource(DrawBloopPictures[picture]), null, look, Alignment.BottomCenter)
+}
+
+// what the save popup turns into after a good save, bloop jumping over Saved!, grown in from the same spot
+@Composable
+private fun DrawSavedPopup(state: DrawScreenState)
+{
+    val layer = getPopupLayer(state, state.savedShow.value, state.saveOrigin, false)
+    Column(getPopupShell(state, layer), Arrangement.spacedBy(DrawPopupGap), Alignment.CenterHorizontally)
+    {
+        DrawBloop(state, DrawJump, state.jump.value, DRAW_BLOOP_CHEER, 0f, Modifier.size(DrawJumpSize))
+        // talkback says Saved! on its own for a kid who can't see the jump
+        Text(DRAW_SAY_SAVED, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, style = DrawTitleStyle)
     }
 }
 
@@ -636,7 +814,7 @@ private fun DrawLeavePopup(state: DrawScreenState, pixels: List<Int>, onSave: ()
     val sit = Modifier.zIndex(1f).offset(0.dp, DrawSitDrop).size(DrawSitSize).pointerInput(Unit)
     {
     }
-    Column(getPopupLayer(state, state.leaveShow.value, state.backCenter), Arrangement.Top, Alignment.CenterHorizontally)
+    Column(getPopupLayer(state, state.leaveShow.value, state.backCenter, true), Arrangement.Top, Alignment.CenterHorizontally)
     {
         Image(painterResource(R.drawable.bloop_watching), null, sit)
         Column(getPopupShell(state, Modifier), Arrangement.spacedBy(DrawPopupGap), Alignment.CenterHorizontally)
@@ -676,7 +854,7 @@ private fun DrawSavePopup(state: DrawScreenState, pixels: List<Int>, onType: (St
         .offset(state.shake.value.dp, 0.dp)
         .drawBehind { drawRaised(this, fieldColor, fieldColor, DrawPieceRadius, 0.dp) }
         .focusRequester(focus)
-    Column(getPopupShell(state, getPopupLayer(state, state.saveShow.value, state.saveOrigin)), Arrangement.spacedBy(DrawPopupGap), Alignment.CenterHorizontally)
+    Column(getPopupShell(state, getPopupLayer(state, state.saveShow.value, state.saveOrigin, true)), Arrangement.spacedBy(DrawPopupGap), Alignment.CenterHorizontally)
     {
         Text(DRAW_SAY_NAME, style = DrawTitleStyle)
         DrawPicture(pixels)
@@ -724,8 +902,8 @@ private fun DrawPicture(pixels: List<Int>)
     }
 }
 
-// returns the full screen layer a popup sits centered in, it grows out of its opener or only fades with Remove animations on
-private fun getPopupLayer(state: DrawScreenState, amount: Float, origin: Offset): Modifier
+// returns the full screen layer a popup sits centered in, grown from its opener or faded, isAboveKeys keeps it clear of the keyboard
+private fun getPopupLayer(state: DrawScreenState, amount: Float, origin: Offset, isAboveKeys: Boolean): Modifier
 {
     val layer = Modifier.fillMaxSize().graphicsLayer {
         if (state.isMotionOff)
@@ -739,7 +917,12 @@ private fun getPopupLayer(state: DrawScreenState, amount: Float, origin: Offset)
             transformOrigin = TransformOrigin(origin.x / size.width, origin.y / size.height)
         }
     }
-    return layer.safeDrawingPadding().wrapContentSize(Alignment.Center)
+    if (isAboveKeys)
+    {
+        return layer.safeDrawingPadding().wrapContentSize(Alignment.Center)
+    }
+    // the saved popup sits in the screen's middle, so the closing keyboard doesn't slide it
+    return layer.systemBarsPadding().wrapContentSize(Alignment.Center)
 }
 
 // returns a popup's own look on modifier, white on a dark edge, it pulses on a tap behind it and swallows a tap on it
@@ -756,38 +939,70 @@ private fun getPopupShell(state: DrawScreenState, modifier: Modifier): Modifier
     return shell.padding(DrawPopupPad)
 }
 
-// the white tray under the grid, 8 pots in 2 rows of 4
+// the white tray under the grid, 12 pots in 3 rows of 4, and the picked pot's 3 shades in a column on the right
 @Composable
-private fun DrawTray(pot: MutableIntState, isFree: Boolean, modifier: Modifier)
+private fun DrawTray(pot: MutableIntState, shade: MutableIntState, isFree: Boolean, modifier: Modifier)
 {
     val card = modifier
         .drawBehind { drawRaised(this, GridCardWhite, GridCardEdge, GridCardRadius, GridEdgeHeight) }
         .padding(DrawGap)
-    Column(card, Arrangement.spacedBy(DrawPotRowGap))
+    BoxWithConstraints(card)
     {
-        for (row in 0 until DrawPotColors.size / DRAW_POTS_PER_ROW)
+        // the room left after the pieces is shared out as gaps, the one before the shades is the wide one
+        val size = getPieceSize(maxWidth)
+        val gap = (maxWidth - size * DRAW_PIECES_ACROSS) / DRAW_GAPS_ACROSS
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically)
         {
-            Row(Modifier.fillMaxWidth().height(DrawPotRowHeight), Arrangement.SpaceAround, Alignment.CenterVertically)
+            Column(Modifier, Arrangement.spacedBy(DrawPotRowGap))
             {
-                for (col in 0 until DRAW_POTS_PER_ROW)
+                for (row in 0 until DrawPotColors.size / DRAW_POTS_PER_ROW)
                 {
-                    DrawPot(row * DRAW_POTS_PER_ROW + col, pot, isFree)
+                    Row(Modifier.height(DrawPotRowHeight), Arrangement.spacedBy(gap), Alignment.CenterVertically)
+                    {
+                        for (col in 0 until DRAW_POTS_PER_ROW)
+                        {
+                            DrawPot(row * DRAW_POTS_PER_ROW + col, pot, shade, isFree, size)
+                        }
+                    }
+                }
+            }
+            Column(Modifier, Arrangement.spacedBy(DrawPotRowGap))
+            {
+                for (slot in 0 until DRAW_SHADE_COUNT)
+                {
+                    DrawShade(slot, pot, shade, isFree, size)
                 }
             }
         }
     }
 }
 
-// one paint pot, a tap picks it and the picked one wears the ring, behind a popup it's plain gray
+// returns how big a pot or shade is, 56 until the gaps across would get tighter than the rows' gap, then 48
+private fun getPieceSize(width: Dp): Dp
+{
+    if ((width - DrawPotSize * DRAW_PIECES_ACROSS) / DRAW_GAPS_ACROSS < DrawPotRowGap)
+    {
+        return DrawPotSmallSize
+    }
+    return DrawPotSize
+}
+
+// one paint pot, a tap picks it in its own color, the picked one wears the ring and its shade, gray behind a popup
 @Composable
-private fun DrawPot(index: Int, pot: MutableIntState, isFree: Boolean)
+private fun DrawPot(index: Int, pot: MutableIntState, shade: MutableIntState, isFree: Boolean, size: Dp)
 {
     val source = remember { MutableInteractionSource() }
     val isPicked = pot.intValue == index
     var color = getSquareColor(DrawPotColors[index])
+    if (isPicked)
+    {
+        color = getSquareColor(getShadeColor(index, shade.intValue))
+    }
+    // a change of shade fades from the old color to the new, a popup grays it right away
+    var face = animateColorAsState(color, tween(DRAW_SWAP_MS)).value
     if (!isFree)
     {
-        color = BloopIconGray
+        face = BloopIconGray
     }
     var scale = 1f
     if (source.collectIsPressedAsState().value)
@@ -795,25 +1010,70 @@ private fun DrawPot(index: Int, pot: MutableIntState, isFree: Boolean)
         scale = DRAW_PRESS_SCALE
     }
 
-    // picks this pot
+    // picks this pot, back in its own color
     fun pick()
     {
         pot.intValue = index
+        shade.intValue = DrawOwnShades[index]
     }
 
+    val hasRim = index == DRAW_WHITE_POT && isFree
     val look = Modifier
-        .size(DrawPotSize)
+        .size(size)
         .scale(scale)
-        .drawBehind { drawPot(this, color, isPicked && isFree) }
+        .drawBehind { drawPiece(this, face, true, isPicked && isFree, hasRim) }
         .selectable(isPicked, source, null, isFree, Role.RadioButton, ::pick)
         .semantics { contentDescription = DrawPotNames[index] }
     Box(look, Alignment.Center)
     {
+        // big text on a small pot stays one line and spills past the circle a little instead of getting cut
         if (index == DRAW_ERASE_POT)
         {
-            Text(DRAW_WORD_ERASE, style = DrawTextStyle)
+            val word = Modifier.wrapContentWidth(Alignment.CenterHorizontally, true)
+            Text(DRAW_WORD_ERASE, word, style = DrawTextStyle, softWrap = false, maxLines = 1)
         }
     }
+}
+
+// one of the picked pot's shades, a tap picks it and it wears the ring, under erase it's an empty square
+@Composable
+private fun DrawShade(slot: Int, pot: MutableIntState, shade: MutableIntState, isFree: Boolean, size: Dp)
+{
+    val source = remember { MutableInteractionSource() }
+    val hasShades = pot.intValue != DRAW_ERASE_POT
+    val isPicked = hasShades && shade.intValue == slot
+    val paintColor = getShadeColor(pot.intValue, slot)
+    // a new pot's shades fade in over the old ones, a popup grays them right away
+    var face = animateColorAsState(getSquareColor(paintColor), tween(DRAW_SWAP_MS)).value
+    if (!isFree)
+    {
+        face = BloopIconGray
+    }
+    var scale = 1f
+    if (source.collectIsPressedAsState().value)
+    {
+        scale = DRAW_PRESS_SCALE
+    }
+
+    // picks this shade
+    fun pick()
+    {
+        shade.intValue = slot
+    }
+
+    val hasRim = paintColor == DrawPotColors[DRAW_WHITE_POT] && isFree
+    var look = Modifier
+        .size(size)
+        .scale(scale)
+        .drawBehind { drawPiece(this, face, false, isPicked && isFree, hasRim) }
+    // erase has no shades, so its squares take no taps and talkback skips them
+    if (hasShades)
+    {
+        look = look
+            .selectable(isPicked, source, null, isFree, Role.RadioButton, ::pick)
+            .semantics { contentDescription = DrawShadeNames[pot.intValue * DRAW_SHADE_COUNT + slot] }
+    }
+    Box(look)
 }
 
 // one raised button, teal on a dark edge when picked, gray and sunk flat when it can't be tapped
@@ -880,15 +1140,40 @@ private fun drawRaised(scope: DrawScope, fill: Color, edge: Color, radius: Dp, e
     scope.drawRoundRect(fill, Offset(0f, 0f), scope.size, corner)
 }
 
-// draws a pot's circle, the picked one gets a dark ring with a white gap around it
-private fun drawPot(scope: DrawScope, color: Color, isPicked: Boolean)
+// draws a pot or shade, a pot is a square rounded all the way, picked gets a dark ring, white a linen rim
+private fun drawPiece(scope: DrawScope, color: Color, isRound: Boolean, isPicked: Boolean, hasRim: Boolean)
 {
-    val radius = scope.size.width / 2
+    var corner = toPx(scope, GridSquareRadius)
+    if (isRound)
+    {
+        corner = scope.size.width / 2
+    }
     val ring = toPx(scope, DrawRingWidth)
+    val rim = toPx(scope, DrawPieceEdge)
     if (isPicked)
     {
-        scope.drawCircle(BloopDark, radius + ring * 2)
-        scope.drawCircle(GridCardWhite, radius + ring)
+        drawSquare(scope, BloopDark, corner, ring * 2)
+        drawSquare(scope, GridCardWhite, corner, ring)
     }
-    scope.drawCircle(color, radius)
+    // the white pot sits on its edge, but the edge would poke into the ring so a picked one doesn't
+    if (isRound && hasRim && !isPicked)
+    {
+        scope.drawCircle(GridCardEdge, scope.size.width / 2, Offset(scope.center.x, scope.center.y + rim))
+    }
+    if (hasRim)
+    {
+        drawSquare(scope, GridCardEdge, corner, 0f)
+        drawSquare(scope, color, corner, -rim)
+    }
+    else
+    {
+        drawSquare(scope, color, corner, 0f)
+    }
+}
+
+// draws a rounded square grow px bigger than the piece on every side, its corner grows with it
+private fun drawSquare(scope: DrawScope, color: Color, corner: Float, grow: Float)
+{
+    val side = scope.size.width + grow * 2
+    scope.drawRoundRect(color, Offset(-grow, -grow), Size(side, side), CornerRadius(corner + grow, corner + grow))
 }
