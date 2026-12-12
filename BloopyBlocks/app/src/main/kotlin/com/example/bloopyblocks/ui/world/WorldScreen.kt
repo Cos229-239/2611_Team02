@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -60,6 +61,9 @@ fun WorldScreen(
     val saveError by viewModel.saveError.collectAsState()
     // true while the Save your world popup is open
     var showSave by remember { mutableStateOf(false) }
+    // true while the My worlds popup is open
+    var showWorlds by remember { mutableStateOf(false) }
+    val worlds by viewModel.savedWorlds.collectAsState()
     val blocksById = blocks.associateBy { it.id }
     // empty cells are "", so anything else is a placed block
     val line = bloopLine(mode, selectedId, cells.count { it.isNotEmpty() })
@@ -94,18 +98,30 @@ fun WorldScreen(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             // Save only turns on once something is placed, so an empty world can't be saved
+            // three equal buttons with tight padding so the labels fit on one line on a small phone
+            val tight = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
             Button(
                 onClick = { showSave = true },
                 enabled = cells.any { it.isNotEmpty() },
                 colors = ButtonDefaults.buttonColors(containerColor = BloopTeal),
+                contentPadding = tight,
                 modifier = Modifier.weight(1f)
-            ) { Text("Save world") }
+            ) { Text("Save world", maxLines = 1) }
 
             // clears the grid for a fresh start, Undo can bring it back
             OutlinedButton(
                 onClick = viewModel::newWorld,
-                enabled = cells.any { it.isNotEmpty() } || savedName.isNotEmpty()
-            ) { Text("New world") }
+                enabled = cells.any { it.isNotEmpty() } || savedName.isNotEmpty(),
+                contentPadding = tight,
+                modifier = Modifier.weight(1f)
+            ) { Text("New world", maxLines = 1) }
+
+            // opens the list of saved worlds, always on so the empty list can explain itself
+            OutlinedButton(
+                onClick = { showWorlds = true },
+                contentPadding = tight,
+                modifier = Modifier.weight(1f)
+            ) { Text("My worlds", maxLines = 1) }
         }
 
         // the result of the last save, an error wins over the saved name
@@ -124,6 +140,18 @@ fun WorldScreen(
                 showSave = false
             },
             onCancel = { showSave = false }
+        )
+    }
+
+    if (showWorlds) {
+        MyWorldsDialog(
+            worlds = worlds,
+            onOpen = { world ->
+                viewModel.loadWorld(world.id)
+                showWorlds = false
+            },
+            onDelete = { world -> viewModel.deleteWorld(world.id) },
+            onClose = { showWorlds = false }
         )
     }
 }

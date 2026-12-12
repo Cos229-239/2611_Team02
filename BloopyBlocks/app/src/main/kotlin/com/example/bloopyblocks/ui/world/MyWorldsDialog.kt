@@ -1,0 +1,172 @@
+package com.example.bloopyblocks.ui.world
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import com.example.bloopyblocks.R
+import com.example.bloopyblocks.data.World
+import com.example.bloopyblocks.ui.theme.BloopBodyFont
+import com.example.bloopyblocks.ui.theme.BloopCoral
+import com.example.bloopyblocks.ui.theme.BloopCreamDeep
+import com.example.bloopyblocks.ui.theme.BloopDark
+import com.example.bloopyblocks.ui.theme.BloopTitleFont
+import com.example.bloopyblocks.world.blockCount
+import com.example.bloopyblocks.world.myWorldsLine
+
+// The My worlds popup: tap a world to open it, Delete asks first
+@Composable
+fun MyWorldsDialog(
+    worlds: List<World>,
+    onOpen: (World) -> Unit,
+    onDelete: (World) -> Unit,
+    onClose: () -> Unit
+) {
+    Dialog(onDismissRequest = onClose) {
+        MyWorldsCard(worlds = worlds, onOpen = onOpen, onDelete = onDelete, onClose = onClose)
+    }
+}
+
+// The popup's content on its own, so it can be previewed without opening a window
+@Composable
+fun MyWorldsCard(
+    worlds: List<World>,
+    onOpen: (World) -> Unit,
+    onDelete: (World) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    // the world waiting for a yes or no before it is deleted
+    var toDelete by remember { mutableStateOf<World?>(null) }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Color.White, RoundedCornerShape(24.dp))
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = "My worlds", color = BloopDark, fontFamily = BloopTitleFont, fontSize = 22.sp)
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Image(
+                painter = painterResource(R.drawable.bloop),
+                contentDescription = null,
+                modifier = Modifier.size(40.dp)
+            )
+            Text(
+                text = myWorldsLine(worlds.size),
+                color = BloopDark,
+                fontFamily = BloopBodyFont,
+                fontSize = 15.sp,
+                modifier = Modifier
+                    .weight(1f)
+                    .background(BloopCreamDeep, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            )
+        }
+
+        // scrolls when there are many worlds, the popup never grows past this height
+        LazyColumn(
+            modifier = Modifier.heightIn(max = 280.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(worlds, key = { it.id }) { world ->
+                WorldRow(world = world, onOpen = { onOpen(world) }, onDelete = { toDelete = world })
+            }
+        }
+
+        if (worlds.isNotEmpty()) {
+            Text(
+                text = "Opening a world replaces what you're building. Save first to keep it.",
+                color = BloopDark,
+                fontFamily = BloopBodyFont,
+                fontSize = 13.sp
+            )
+        }
+
+        OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Close") }
+    }
+
+    toDelete?.let { world ->
+        AlertDialog(
+            onDismissRequest = { toDelete = null },
+            title = { Text("Delete ${world.name}?") },
+            text = { Text("This can't be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDelete(world)
+                    toDelete = null
+                }) { Text("Delete", color = BloopCoral) }
+            },
+            dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Keep it") } }
+        )
+    }
+}
+
+// One saved world: its name and how many blocks are in it. Tapping the row opens it
+@Composable
+private fun WorldRow(world: World, onOpen: () -> Unit, onDelete: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(BloopCreamDeep, RoundedCornerShape(14.dp))
+            .clickable(onClickLabel = "Open ${world.name}", onClick = onOpen)
+            .padding(start = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(vertical = 10.dp)) {
+            Text(world.name, color = BloopDark, fontFamily = BloopTitleFont, fontSize = 17.sp)
+            Text("${blockCount(world)} blocks", color = BloopDark, fontFamily = BloopBodyFont, fontSize = 13.sp)
+        }
+        TextButton(
+            onClick = onDelete,
+            modifier = Modifier.semantics { contentDescription = "Delete ${world.name}" }
+        ) { Text("Delete", color = BloopCoral) }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun MyWorldsCardPreview() {
+    MyWorldsCard(
+        worlds = listOf(
+            World(id = "1", name = "Beach", cells = List(64) { if (it > 55) "grass" else "" }),
+            World(id = "2", name = "Castle", cells = List(64) { if (it % 9 == 0) "brick" else "" })
+        ),
+        onOpen = {}, onDelete = {}, onClose = {},
+        modifier = Modifier.padding(16.dp)
+    )
+}
