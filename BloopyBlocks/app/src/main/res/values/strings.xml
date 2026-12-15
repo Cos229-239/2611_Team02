@@ -1,3 +1,37 @@
 <resources>
     <string name="app_name">Bloopy Blocks</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_sound">Sound</string>
+    <string name="settings_vibration">Vibration</string>
+    <string name="settings_language">Language</string>
+    <string name="gallery_load_error">Could not load your saved blocks.</string>
+    <string name="gallery_try_again">Try again</string>
+    <string name="gallery_back_home">Back to Home</string>
+    <string name="gallery_back">Back</string>
+    <string name="gallery_title">My Blocks</string>
+    <plurals name="gallery_blocks_created">
+        <item quantity="one">%1$d block created</item>
+        <item quantity="other">%1$d blocks created</item>
+    </plurals>
+    <string name="gallery_rename_title">Rename block</string>
+    <string name="gallery_rename_prompt">Give %1$s a new name.</string>
+    <string name="gallery_block_name">Block name</string>
+    <string name="gallery_rename_empty">Enter a name for this block.</string>
+    <string name="gallery_rename_error">Could not rename this block. Try again.</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_save">Save</string>
+    <string name="gallery_delete_title">Delete block?</string>
+    <string name="gallery_delete_prompt">%1$s will be removed from your saved blocks.</string>
+    <string name="gallery_delete_error">Could not delete this block. Try again.</string>
+    <string name="common_delete">Delete</string>
+    <string name="gallery_actions_for">Actions for %1$s</string>
+    <string name="gallery_rename">Rename</string>
+    <string name="gallery_artwork_description">8 by 8 drawing of %1$s</string>
+    <string name="gallery_new_block">New Block</string>
+    <string name="gallery_empty_message">Draw your first block!\nWhat will you create?</string>
+    <string name="gallery_ready_message">Your blocks are ready!\nWhat will you build?</string>
+    <string name="gallery_bloop_description">Bloop</string>
+    <string name="gallery_build">Build</string>
+    <string name="gallery_draw">Draw</string>
 </resources>

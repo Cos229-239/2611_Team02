@@ -29,8 +29,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -106,12 +107,12 @@ fun GalleryRoute(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text("Couldn't load your saved blocks.", color = BloopDark)
+                Text(stringResource(R.string.gallery_load_error), color = BloopDark)
                 TextButton(onClick = { retryCount += 1 }) {
-                    Text("Try again")
+                    Text(stringResource(R.string.gallery_try_again))
                 }
                 TextButton(onClick = onBackToHome) {
-                    Text("Back to Home")
+                    Text(stringResource(R.string.gallery_back_home))
                 }
             }
         }
@@ -172,11 +173,14 @@ fun GalleryScreen(
     var actionError by remember { mutableStateOf<String?>(null) }
     val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
     val blockCount: Int = blocks.size
-    val countText: String = if (blockCount == 1) {
-        "1 block created"
-    } else {
-        "$blockCount blocks created"
-    }
+    val countText = pluralStringResource(
+        R.plurals.gallery_blocks_created,
+        blockCount,
+        blockCount
+    )
+    val renameEmptyError = stringResource(R.string.gallery_rename_empty)
+    val renameFailureError = stringResource(R.string.gallery_rename_error)
+    val deleteFailureError = stringResource(R.string.gallery_delete_error)
     val bodyStyle: TextStyle = TextStyle(
         fontFamily = BloopBodyFont,
         fontWeight = FontWeight.Bold,
@@ -218,7 +222,7 @@ fun GalleryScreen(
                     Row(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "My Blocks",
+                                text = stringResource(R.string.gallery_title),
                                 style = MaterialTheme.typography.headlineSmall
                             )
                             Text(
@@ -228,14 +232,17 @@ fun GalleryScreen(
                                 color = BloopGray
                             )
                         }
-                        IconButton(onClick = onBackToHome) {
+                        OutlinedButton(
+                            onClick = onBackToHome,
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Text(text = "\u2190", color = BloopDark)
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "\u2190",
+                                text = stringResource(R.string.gallery_back),
                                 color = BloopDark,
-                                fontSize = 24.sp,
-                                modifier = Modifier.clearAndSetSemantics {
-                                    contentDescription = "Back to Home"
-                                }
+                                fontFamily = BloopBodyFont
                             )
                         }
                     }
@@ -266,11 +273,11 @@ fun GalleryScreen(
 
     blockToRename?.let { block ->
         GalleryDialog(
-            title = "Rename block",
+            title = stringResource(R.string.gallery_rename_title),
             onDismiss = { blockToRename = null },
             content = {
                 Text(
-                    text = "Give ${block.name} a new name.",
+                    text = stringResource(R.string.gallery_rename_prompt, block.name),
                     style = MaterialTheme.typography.bodyMedium,
                     color = BloopDark
                 )
@@ -282,7 +289,7 @@ fun GalleryScreen(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("Block name") },
+                    label = { Text(stringResource(R.string.gallery_block_name)) },
                     isError = actionError != null,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,
@@ -300,13 +307,13 @@ fun GalleryScreen(
             },
             actions = {
                 TextButton(onClick = { blockToRename = null }) {
-                    Text("Cancel", color = BloopGray)
+                    Text(stringResource(R.string.common_cancel), color = BloopGray)
                 }
                 Button(
                     onClick = {
                         val newName = renameText.trim()
                         if (newName.isEmpty()) {
-                            actionError = "Enter a name for this block."
+                            actionError = renameEmptyError
                         } else {
                             coroutineScope.launch {
                                 try {
@@ -315,14 +322,14 @@ fun GalleryScreen(
                                 } catch (exception: CancellationException) {
                                     throw exception
                                 } catch (exception: Exception) {
-                                    actionError = "Couldn't rename this block. Try again."
+                                    actionError = renameFailureError
                                 }
                             }
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = BloopTeal)
                 ) {
-                    Text("Save", color = BloopDark)
+                    Text(stringResource(R.string.common_save), color = BloopDark)
                 }
             }
         )
@@ -330,11 +337,11 @@ fun GalleryScreen(
 
     blockToDelete?.let { block ->
         GalleryDialog(
-            title = "Delete block?",
+            title = stringResource(R.string.gallery_delete_title),
             onDismiss = { blockToDelete = null },
             content = {
                 Text(
-                    text = "${block.name} will be removed from your saved blocks.",
+                    text = stringResource(R.string.gallery_delete_prompt, block.name),
                     style = MaterialTheme.typography.bodyMedium,
                     color = BloopDark
                 )
@@ -344,7 +351,7 @@ fun GalleryScreen(
             },
             actions = {
                 TextButton(onClick = { blockToDelete = null }) {
-                    Text("Cancel", color = BloopGray)
+                    Text(stringResource(R.string.common_cancel), color = BloopGray)
                 }
                 Button(
                     onClick = {
@@ -355,13 +362,13 @@ fun GalleryScreen(
                             } catch (exception: CancellationException) {
                                 throw exception
                             } catch (exception: Exception) {
-                                actionError = "Couldn't delete this block. Try again."
+                                actionError = deleteFailureError
                             }
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = BloopCoral)
                 ) {
-                    Text("Delete", color = Color.White)
+                    Text(stringResource(R.string.common_delete), color = Color.White)
                 }
             }
         )
@@ -390,6 +397,7 @@ private fun BlockCard(
 ) {
     val cardColor: Color = if (isSelected) BloopCreamDeep else Color.White
     var menuExpanded by remember(block.id) { mutableStateOf(false) }
+    val actionsDescription = stringResource(R.string.gallery_actions_for, block.name)
 
     Box(
         modifier = Modifier.fillMaxWidth().flatShadow(radius = 16.dp, depth = 4.dp)
@@ -423,7 +431,7 @@ private fun BlockCard(
             IconButton(
                 onClick = { menuExpanded = true },
                 modifier = Modifier.size(36.dp).semantics {
-                    contentDescription = "Actions for ${block.name}"
+                    contentDescription = actionsDescription
                 }
             ) {
                 Text("⋮", color = BloopDark, fontSize = 22.sp)
@@ -434,14 +442,14 @@ private fun BlockCard(
                 modifier = Modifier.background(Color.White)
             ) {
                 DropdownMenuItem(
-                    text = { Text("Rename", fontFamily = BloopBodyFont, color = BloopDark) },
+                    text = { Text(stringResource(R.string.gallery_rename), fontFamily = BloopBodyFont, color = BloopDark) },
                     onClick = {
                         menuExpanded = false
                         onRename()
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text("Delete", fontFamily = BloopBodyFont, color = BloopCoral) },
+                    text = { Text(stringResource(R.string.common_delete), fontFamily = BloopBodyFont, color = BloopCoral) },
                     onClick = {
                         menuExpanded = false
                         onDelete()
@@ -488,13 +496,14 @@ private fun BlockArtwork(block: Block) {
     if (!block.isValid()) {
         return
     }
+    val artworkDescription = stringResource(R.string.gallery_artwork_description, block.name)
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
             .background(Color.White)
             .semantics {
-                contentDescription = "8 by 8 drawing of " + block.name
+                contentDescription = artworkDescription
             }
     ) {
         val cellWidth: Float = size.width / 8f
@@ -557,7 +566,7 @@ private fun NewBlockCard(onClick: () -> Unit) {
             style = MaterialTheme.typography.headlineSmall
         )
         Text(
-            text = "New Block",
+            text = stringResource(R.string.gallery_new_block),
             style = MaterialTheme.typography.labelLarge,
             textAlign = TextAlign.Center
         )
@@ -567,11 +576,9 @@ private fun NewBlockCard(onClick: () -> Unit) {
 //temporary bloop messages
 @Composable
 private fun BloopMessage(blockCount: Int) {
-    val message: String = if (blockCount == 0) {
-        "Draw your first block!\nWhat will you create?"
-    } else {
-        "Your blocks are ready!\nWhat will you build?"
-    }
+    val message = stringResource(
+        if (blockCount == 0) R.string.gallery_empty_message else R.string.gallery_ready_message
+    )
 
     Row(
         modifier = Modifier.padding(top = 24.dp, bottom = 12.dp),
@@ -580,7 +587,7 @@ private fun BloopMessage(blockCount: Int) {
     ) {
         Image(
             painter = painterResource(R.drawable.bloop),
-            contentDescription = "Bloop",
+            contentDescription = stringResource(R.string.gallery_bloop_description),
             modifier = Modifier.size(56.dp),
             contentScale = ContentScale.Fit
         )
@@ -611,11 +618,11 @@ private fun GalleryNavigation(onBuild: () -> Unit, onDraw: () -> Unit) {
             icon = {
                 Icon(
                     painter = painterResource(R.drawable.ic_build),
-                    contentDescription = "Build"
+                    contentDescription = stringResource(R.string.gallery_build)
                 )
             },
             label = {
-                Text("Build", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.gallery_build), style = MaterialTheme.typography.bodyMedium)
             }
         )
         NavigationBarItem(
@@ -624,11 +631,11 @@ private fun GalleryNavigation(onBuild: () -> Unit, onDraw: () -> Unit) {
             icon = {
                 Icon(
                     painter = painterResource(R.drawable.ic_draw),
-                    contentDescription = "Draw"
+                    contentDescription = stringResource(R.string.gallery_draw)
                 )
             },
             label = {
-                Text("Draw", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.gallery_draw), style = MaterialTheme.typography.bodyMedium)
             }
         )
         NavigationBarItem(
@@ -637,11 +644,11 @@ private fun GalleryNavigation(onBuild: () -> Unit, onDraw: () -> Unit) {
             icon = {
                 Icon(
                     painter = painterResource(R.drawable.ic_blocks),
-                    contentDescription = "My Blocks"
+                    contentDescription = stringResource(R.string.gallery_title)
                 )
             },
             label = {
-                Text("My Blocks", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.gallery_title), style = MaterialTheme.typography.bodyMedium)
             },
             colors = NavigationBarItemDefaults.colors(
                 selectedTextColor = BloopDark,
