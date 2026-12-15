@@ -41,10 +41,9 @@ class SettingsRepository(private val context: Context) {
         saved[bigTextKey] ?: false
     }
 
-    // reads the theme, "system" follows the phone, or "light" / "dark"
-    val theme: Flow<String> = context.settingsDataStore.data.map { saved ->
-        saved[themeKey] ?: "system"
-    }
+    // the theme stays on light for now until every screen supports dark mode
+    // when it's ready, change it back to: saved[themeKey] ?: "system"
+    val theme: Flow<String> = context.settingsDataStore.data.map { "light" }
     // saves Sound when the kid flips the switch
     suspend fun setSoundOn(isOn: Boolean) {
         context.settingsDataStore.edit { saved -> saved[soundKey] = isOn }
