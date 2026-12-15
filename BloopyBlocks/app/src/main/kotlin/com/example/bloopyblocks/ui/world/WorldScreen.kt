@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,14 +81,21 @@ fun WorldScreen(
             height = viewModel.gridHeight,
             blocks = blocksById,
             onCellTapped = viewModel::onCellTapped,
-            modifier = Modifier.fillMaxWidth()
+            // a white board, so the grid lines show up in dark mode too
+            modifier = Modifier.fillMaxWidth().background(Color.White)
         )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ModeButton("Place", mode == WorldMode.PLACE) { viewModel.setMode(WorldMode.PLACE) }
-            ModeButton("Take out", mode == WorldMode.TAKE_OUT) { viewModel.setMode(WorldMode.TAKE_OUT) }
-            OutlinedButton(onClick = viewModel::undo) { Text("Undo") }
-            OutlinedButton(onClick = viewModel::redo) { Text("Redo") }
+        // four equal buttons that stay on one line, even with Big text on
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            val tightTop = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+            ModeButton("Place", mode == WorldMode.PLACE, Modifier.weight(1f)) { viewModel.setMode(WorldMode.PLACE) }
+            ModeButton("Take out", mode == WorldMode.TAKE_OUT, Modifier.weight(1f)) { viewModel.setMode(WorldMode.TAKE_OUT) }
+            OutlinedButton(onClick = viewModel::undo, contentPadding = tightTop, modifier = Modifier.weight(1f)) {
+                Text("Undo", maxLines = 1)
+            }
+            OutlinedButton(onClick = viewModel::redo, contentPadding = tightTop, modifier = Modifier.weight(1f)) {
+                Text("Redo", maxLines = 1)
+            }
         }
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -129,7 +137,7 @@ fun WorldScreen(
         if (error != null) {
             Text(error, color = BloopCoral, fontFamily = BloopBodyFont, fontSize = 14.sp)
         } else if (savedName.isNotEmpty()) {
-            Text("Saved as $savedName", color = BloopDark, fontFamily = BloopBodyFont, fontSize = 14.sp)
+            Text("Saved as $savedName", color = MaterialTheme.colorScheme.onBackground, fontFamily = BloopBodyFont, fontSize = 14.sp)
         }
     }
 
@@ -171,7 +179,7 @@ private fun BloopRow(line: String, onBack: () -> Unit) {
             onClick = onBack,
             modifier = Modifier.semantics { contentDescription = "Back" }
         ) {
-            Text(text = "←", fontSize = 28.sp, color = BloopDark)
+            Text(text = "←", fontSize = 28.sp, color = MaterialTheme.colorScheme.onBackground)
         }
         Image(
             painter = painterResource(R.drawable.bloop_clapping),
@@ -194,9 +202,10 @@ private fun BloopRow(line: String, onBack: () -> Unit) {
 
 // The selected mode gets a filled button, the other one is outlined
 @Composable
-private fun ModeButton(label: String, selected: Boolean, onClick: () -> Unit) {
-    if (selected) Button(onClick = onClick) { Text(label) }
-    else OutlinedButton(onClick = onClick) { Text(label) }
+private fun ModeButton(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val tight = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+    if (selected) Button(onClick = onClick, contentPadding = tight, modifier = modifier) { Text(label, maxLines = 1) }
+    else OutlinedButton(onClick = onClick, contentPadding = tight, modifier = modifier) { Text(label, maxLines = 1) }
 }
 
 // A small tappable picture of one block, with a thicker teal border when it is selected
