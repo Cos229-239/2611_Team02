@@ -3,6 +3,7 @@ package com.example.bloopyblocks.ui.main
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -151,9 +152,9 @@ internal fun MainScreen(
 ) {
     Scaffold(
         modifier = modifier,
-        containerColor = BloopCream,
+        containerColor = backgroundColor(),
         bottomBar = {
-            NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
+            NavigationBar(containerColor = cardColor(), tonalElevation = 0.dp) {
                 NavigationBarItem(
                     selected = false,
 onClick = {onItemClick(World) },
@@ -178,8 +179,8 @@ onClick = {onItemClick(World) },
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.app_name), fontFamily = BloopTitleFont) },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = BloopCream,
-                    titleContentColor = BloopDark
+                    containerColor = backgroundColor(),
+                    titleContentColor = textColor()
                 ),
                 // gear on the top right, opens the settings screen
                 actions = {
@@ -187,7 +188,7 @@ onClick = {onItemClick(World) },
                         Icon(
                             painter = painterResource(R.drawable.ic_settings),
                             contentDescription = "Settings",
-                            tint = BloopDark
+                            tint = textColor()
                         )
                     }
                 }
@@ -206,7 +207,7 @@ onClick = {onItemClick(World) },
                 fontSize = 28.sp,
                 fontFamily = BloopTitleFont,
                 fontWeight = FontWeight.SemiBold,
-                color = BloopDark,
+                color = textColor(),
                 modifier = Modifier.padding(24.dp, 16.dp)
             )
             Text(
@@ -272,11 +273,11 @@ onClick = {onItemClick(World) },
                     text = "Your world missed you!\nReady to build more?",
                     fontSize = 13.sp,
                     fontFamily = BloopBodyFont,
-                    color = BloopDark,
+                    color = textColor(),
                     modifier = Modifier
                       .padding(start = 12.dp)
                       .clip(RoundedCornerShape(12.dp))
-                      .background(Color.White)
+                        .background(cardColor())
                       .padding(horizontal = 12.dp, vertical = 8.dp)
                 )
             }
@@ -342,6 +343,22 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.bodyLarge
     )
 }
+
+// dark colors for Home, used when the theme is dark
+private val DarkBackground = Color(0xFF1E2433)
+private val DarkCard = Color(0xFF2C3345)
+private val DarkText = Color(0xFFF5F1E8)
+
+// each one checks if the app is dark right now and gives the right color
+@Composable
+private fun backgroundColor() = if (isSystemInDarkTheme()) DarkBackground else BloopCream
+
+@Composable
+private fun cardColor() = if (isSystemInDarkTheme()) DarkCard else Color.White
+
+@Composable
+private fun textColor() = if (isSystemInDarkTheme()) DarkText else BloopDark
+
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
