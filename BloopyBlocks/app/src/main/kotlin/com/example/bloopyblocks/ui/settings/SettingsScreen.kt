@@ -34,7 +34,7 @@ import com.example.bloopyblocks.ui.theme.BloopDark
 import com.example.bloopyblocks.ui.theme.BloopTeal
 import com.example.bloopyblocks.ui.theme.BloopTitleFont
 
-// the settings screen, a back arrow, a title, two switches for sound and vibration, and the language
+// the settings screen, a back arrow, a title, switches for sound, vibration and big text, the language and the theme
 @Composable
 fun SettingsScreen(
     isSoundOn: Boolean,
@@ -44,6 +44,10 @@ fun SettingsScreen(
     onLanguageChange: (String) -> Unit = {},
     onSoundChange: (Boolean) -> Unit,
     onVibrationChange: (Boolean) -> Unit,
+    isBigText: Boolean = false,
+    onBigTextChange: (Boolean) -> Unit = {},
+    theme: String = "system",
+    onThemeChange: (String) -> Unit = {},
     onBack: () -> Unit= {}
 ){
     val backDescription = stringResource(R.string.settings_back)
@@ -73,6 +77,8 @@ fun SettingsScreen(
         SettingsRow(label = stringResource(R.string.settings_sound), isOn = isSoundOn, onChange = onSoundChange)
         SettingsRow(label = stringResource(R.string.settings_vibration), isOn = isVibrationOn, onChange = onVibrationChange)
         LanguageRow(language = language, onChange = onLanguageChange)
+        SettingsRow(label = "Big text", isOn = isBigText, onChange = onBigTextChange)
+        ThemeRow(theme = theme, onChange = onThemeChange)
 
     }
 }
@@ -100,7 +106,29 @@ private fun SettingsRow(label: String, isOn: Boolean, onChange: (Boolean) -> Uni
         )
     }
 }
-
+// one white row with three buttons, the kid picks how the app looks
+@Composable
+private fun ThemeRow(theme: String, onChange: (String) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White, RoundedCornerShape(12.dp))
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = "Theme",
+            fontSize = 18.sp,
+            fontFamily = BloopBodyFont,
+            color = BloopDark,
+            modifier = Modifier.weight(1f)
+        )
+        LanguageButton("Phone", theme == "system") { onChange("system") }
+        LanguageButton("Light", theme == "light") { onChange("light") }
+        LanguageButton("Dark", theme == "dark") { onChange("dark") }
+    }
+}
 @Preview(showBackground = true)
 @Composable
 private fun SettingsScreenPreview() {
