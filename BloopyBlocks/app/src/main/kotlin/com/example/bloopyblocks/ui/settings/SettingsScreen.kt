@@ -3,6 +3,7 @@ package com.example.bloopyblocks.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,7 +56,7 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BloopCream)
+            .background(backgroundColor())
             .safeDrawingPadding()
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -65,13 +66,13 @@ fun SettingsScreen(
             onClick = onBack,
             modifier= Modifier.semantics{ contentDescription = backDescription}
         ) {
-            Text(text = "←" , fontSize = 28.sp, color = BloopDark)
+            Text(text = "←" , fontSize = 28.sp, color = textColor())
         }
         Text(
             text = stringResource(R.string.settings_title),
             fontSize = 32.sp,
             fontFamily = BloopTitleFont,
-            color = BloopDark
+            color = textColor()
         )
 
         SettingsRow(label = stringResource(R.string.settings_sound), isOn = isSoundOn, onChange = onSoundChange)
@@ -88,7 +89,7 @@ private fun SettingsRow(label: String, isOn: Boolean, onChange: (Boolean) -> Uni
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(12.dp))
+            .background(cardColor(), RoundedCornerShape(12.dp))
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -96,7 +97,7 @@ private fun SettingsRow(label: String, isOn: Boolean, onChange: (Boolean) -> Uni
             text = label,
             fontSize = 18.sp,
             fontFamily = BloopBodyFont,
-            color = BloopDark,
+            color = textColor(),
             modifier = Modifier.weight(1f)
         )
         Switch(
@@ -112,7 +113,7 @@ private fun ThemeRow(theme: String, onChange: (String) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(12.dp))
+            .background(cardColor(), RoundedCornerShape(12.dp))
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -121,7 +122,7 @@ private fun ThemeRow(theme: String, onChange: (String) -> Unit) {
             text = "Theme",
             fontSize = 18.sp,
             fontFamily = BloopBodyFont,
-            color = BloopDark,
+            color = textColor(),
             modifier = Modifier.weight(1f)
         )
         LanguageButton("Phone", theme == "system") { onChange("system") }
@@ -129,6 +130,20 @@ private fun ThemeRow(theme: String, onChange: (String) -> Unit) {
         LanguageButton("Dark", theme == "dark") { onChange("dark") }
     }
 }
+// dark colors for the settings screen, used when the theme is dark
+private val DarkBackground = Color(0xFF1E2433)
+private val DarkCard = Color(0xFF2C3345)
+private val DarkText = Color(0xFFF5F1E8)
+
+// each one checks if the app is dark right now and gives the right color
+@Composable
+private fun backgroundColor() = if (isSystemInDarkTheme()) DarkBackground else BloopCream
+
+@Composable
+private fun cardColor() = if (isSystemInDarkTheme()) DarkCard else Color.White
+
+@Composable
+private fun textColor() = if (isSystemInDarkTheme()) DarkText else BloopDark
 @Preview(showBackground = true)
 @Composable
 private fun SettingsScreenPreview() {
@@ -146,7 +161,7 @@ private fun LanguageRow(language: String, onChange: (String) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(12.dp))
+            .background(cardColor(), RoundedCornerShape(12.dp))
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -155,7 +170,7 @@ private fun LanguageRow(language: String, onChange: (String) -> Unit) {
             text = stringResource(R.string.settings_language),
             fontSize = 18.sp,
             fontFamily = BloopBodyFont,
-            color = BloopDark,
+            color = textColor(),
             modifier = Modifier.weight(1f)
         )
         LanguageButton(text = "English", isPicked = language == "en", onClick = { onChange("en") })
@@ -170,11 +185,9 @@ private fun LanguageButton(text: String, isPicked: Boolean, onClick: () -> Unit)
         text = text,
         fontSize = 16.sp,
         fontFamily = BloopBodyFont,
-        color = if (isPicked) Color.White else BloopDark,
-        modifier = Modifier
+        color = if (isPicked) Color.White else textColor(),        modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(if (isPicked) BloopTeal else BloopCream)
-            .clickable(onClick = onClick)
+            .background(if (isPicked) BloopTeal else backgroundColor())            .clickable(onClick = onClick)
             .semantics { selected = isPicked }
             .padding(horizontal = 14.dp, vertical = 8.dp)
     )
