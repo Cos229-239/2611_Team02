@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -33,11 +34,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.bloopyblocks.R
+import com.example.bloopyblocks.data.Block
 import com.example.bloopyblocks.data.World
 import com.example.bloopyblocks.ui.theme.BloopBodyFont
 import com.example.bloopyblocks.ui.theme.BloopCoral
 import com.example.bloopyblocks.ui.theme.BloopCreamDeep
 import com.example.bloopyblocks.ui.theme.BloopDark
+import com.example.bloopyblocks.ui.theme.BloopSky
 import com.example.bloopyblocks.ui.theme.BloopTitleFont
 import com.example.bloopyblocks.world.blockCount
 import com.example.bloopyblocks.world.myWorldsLine
@@ -46,12 +49,13 @@ import com.example.bloopyblocks.world.myWorldsLine
 @Composable
 fun MyWorldsDialog(
     worlds: List<World>,
+    blocks: Map<String, Block>,
     onOpen: (World) -> Unit,
     onDelete: (World) -> Unit,
     onClose: () -> Unit
 ) {
     Dialog(onDismissRequest = onClose) {
-        MyWorldsCard(worlds = worlds, onOpen = onOpen, onDelete = onDelete, onClose = onClose)
+        MyWorldsCard(worlds = worlds, blocks = blocks, onOpen = onOpen, onDelete = onDelete, onClose = onClose)
     }
 }
 
@@ -59,6 +63,7 @@ fun MyWorldsDialog(
 @Composable
 fun MyWorldsCard(
     worlds: List<World>,
+    blocks: Map<String, Block>,
     onOpen: (World) -> Unit,
     onDelete: (World) -> Unit,
     onClose: () -> Unit,
@@ -100,11 +105,11 @@ fun MyWorldsCard(
 
         // scrolls when there are many worlds, the popup never grows past this height
         LazyColumn(
-            modifier = Modifier.heightIn(max = 280.dp),
+            modifier = Modifier.heightIn(max = 320.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(worlds, key = { it.id }) { world ->
-                WorldRow(world = world, onOpen = { onOpen(world) }, onDelete = { toDelete = world })
+                WorldRow(world = world, blocks = blocks, onOpen = { onOpen(world) }, onDelete = { toDelete = world })
             }
         }
 
@@ -138,15 +143,29 @@ fun MyWorldsCard(
 
 // One saved world: its name and how many blocks are in it. Tapping the row opens it
 @Composable
-private fun WorldRow(world: World, onOpen: () -> Unit, onDelete: () -> Unit) {
+private fun WorldRow(world: World, blocks: Map<String, Block>, onOpen: () -> Unit, onDelete: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(BloopCreamDeep, RoundedCornerShape(14.dp))
             .clickable(onClickLabel = "Open ${world.name}", onClick = onOpen)
-            .padding(start = 14.dp),
+            .padding(start = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // a small picture of the world, drawn by the same grid view the World screen uses.
+        // No grid lines and not tappable, so a tap on it opens the world like the rest of the row
+        WorldGridView(
+            cells = world.cells,
+            width = world.width,
+            height = world.height,
+            blocks = blocks,
+            showGridLines = false,
+            modifier = Modifier
+                .size(64.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(BloopSky)
+        )
         Column(modifier = Modifier.weight(1f).padding(vertical = 10.dp)) {
             Text(world.name, color = BloopDark, fontFamily = BloopTitleFont, fontSize = 17.sp)
             Text("${blockCount(world)} blocks", color = BloopDark, fontFamily = BloopBodyFont, fontSize = 13.sp)
@@ -166,6 +185,7 @@ private fun MyWorldsCardPreview() {
             World(id = "1", name = "Beach", cells = List(64) { if (it > 55) "grass" else "" }),
             World(id = "2", name = "Castle", cells = List(64) { if (it % 9 == 0) "brick" else "" })
         ),
+        blocks = sampleBlocks.associateBy { it.id },
         onOpen = {}, onDelete = {}, onClose = {},
         modifier = Modifier.padding(16.dp)
     )

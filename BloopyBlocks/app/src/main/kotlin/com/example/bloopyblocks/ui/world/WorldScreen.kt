@@ -146,6 +146,7 @@ fun WorldScreen(
     if (showWorlds) {
         MyWorldsDialog(
             worlds = worlds,
+            blocks = blocksById,
             onOpen = { world ->
                 viewModel.loadWorld(world.id)
                 showWorlds = false
