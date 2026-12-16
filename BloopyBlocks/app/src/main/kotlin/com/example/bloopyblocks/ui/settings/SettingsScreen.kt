@@ -78,7 +78,7 @@ fun SettingsScreen(
         SettingsRow(label = stringResource(R.string.settings_sound), isOn = isSoundOn, onChange = onSoundChange)
         SettingsRow(label = stringResource(R.string.settings_vibration), isOn = isVibrationOn, onChange = onVibrationChange)
         LanguageRow(language = language, onChange = onLanguageChange)
-        SettingsRow(label = "Big text", isOn = isBigText, onChange = onBigTextChange)
+        SettingsRow(label = stringResource(R.string.settings_big_text), isOn = isBigText, onChange = onBigTextChange)
 
         // Theme is hidden until every screen supports dark mode
         // ThemeRow(theme = theme, onChange = onThemeChange)
