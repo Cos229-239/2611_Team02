@@ -104,7 +104,7 @@ fun MainScreen(
     val currentRepository = repository
     when {
         authError != null -> {
-            Text("error intializing repository: $authError")
+            Text(stringResource(R.string.main_repository_error))
         }
 
         currentRepository == null -> {
@@ -134,7 +134,7 @@ fun MainScreen(
                 }
 
                 is MainScreenUiState.Error -> {
-                    Text("Error loading data: ${state.throwable.message}")
+                    Text(stringResource(R.string.main_loading_error))
                 }
             }
         }
@@ -150,6 +150,7 @@ internal fun MainScreen(
     // the cells of the kid's current world, or null if they haven't built yet
     worldCells: List<String>? = null
 ) {
+    val worldDescription = stringResource(R.string.main_world_accessibility)
     Scaffold(
         modifier = modifier,
         containerColor = backgroundColor(),
@@ -158,20 +159,20 @@ internal fun MainScreen(
                 NavigationBarItem(
                     selected = false,
 onClick = {onItemClick(World) },
-                    icon = { Icon(painterResource(R.drawable.ic_build), contentDescription = "Build") },
-                    label = { Text("Build", fontFamily = BloopBodyFont) }
+                    icon = { Icon(painterResource(R.drawable.ic_build), contentDescription = stringResource(R.string.gallery_build)) },
+                    label = { Text(stringResource(R.string.gallery_build), fontFamily = BloopBodyFont) }
                 )
                 NavigationBarItem(
                     selected = false,
                     onClick = { onItemClick(Draw) },
-                    icon = { Icon(painterResource(R.drawable.ic_draw), contentDescription = "Draw") },
-                    label = { Text("Draw", fontFamily = BloopBodyFont) }
+                    icon = { Icon(painterResource(R.drawable.ic_draw), contentDescription = stringResource(R.string.gallery_draw)) },
+                    label = { Text(stringResource(R.string.gallery_draw), fontFamily = BloopBodyFont) }
                 )
                 NavigationBarItem(
                     selected = false,
                     onClick = { onItemClick(Gallery) },
-                    icon = { Icon(painterResource(R.drawable.ic_blocks), contentDescription = "My Blocks") },
-                    label = { Text("My Blocks", fontFamily = BloopBodyFont) }
+                    icon = { Icon(painterResource(R.drawable.ic_blocks), contentDescription = stringResource(R.string.gallery_title)) },
+                    label = { Text(stringResource(R.string.gallery_title), fontFamily = BloopBodyFont) }
                 )
             }
         },
@@ -187,7 +188,7 @@ onClick = {onItemClick(World) },
                     IconButton(onClick = { onItemClick(Settings) }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_settings),
-                            contentDescription = "Settings",
+                            contentDescription = stringResource(R.string.settings_title),
                             tint = textColor()
                         )
                     }
@@ -203,7 +204,7 @@ onClick = {onItemClick(World) },
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "My World",
+                text = stringResource(R.string.main_world),
                 fontSize = 28.sp,
                 fontFamily = BloopTitleFont,
                 fontWeight = FontWeight.SemiBold,
@@ -213,9 +214,8 @@ onClick = {onItemClick(World) },
             Text(
                 // shows how many blocks are saved, or asks to draw the first one
                 text = when (data.size) {
-                    0 -> "Draw your first block!"
-                    1 -> "You have 1 block"
-                    else -> "You have ${data.size} blocks"
+                    0 -> stringResource(R.string.main_first_block)
+                    else -> androidx.compose.ui.res.pluralStringResource(R.plurals.main_blocks_count, data.size, data.size)
                 },
                 fontSize = 14.sp,
                 fontFamily = BloopBodyFont,
@@ -248,7 +248,7 @@ onClick = {onItemClick(World) },
                             onCellTapped = { _, _ -> onItemClick(World) },
                             modifier = Modifier
                                 .fillMaxHeight()
-                                .semantics { contentDescription = "Your world" }
+                                .semantics { contentDescription = worldDescription }
                         )
                     } else {
                         Box(
@@ -266,11 +266,11 @@ onClick = {onItemClick(World) },
             ) {
                 Image(
                     painter = painterResource(R.drawable.bloop),
-                    contentDescription = "Bloop",
+                    contentDescription = stringResource(R.string.gallery_bloop_description),
                     modifier = Modifier.size(44.dp)
                 )
                 Text(
-                    text = "Your world missed you!\nReady to build more?",
+                    text = stringResource(R.string.main_bloop_message),
                     fontSize = 13.sp,
                     fontFamily = BloopBodyFont,
                     color = textColor(),
@@ -289,7 +289,7 @@ onClick = {onItemClick(World) },
                 colors = ButtonDefaults.buttonColors(containerColor = BloopTeal),
                 onClick = { onItemClick(World) }
             ) {
-                Text("Keep Building", fontFamily = BloopTitleFont)
+                Text(stringResource(R.string.main_keep_building), fontFamily = BloopTitleFont)
             }
             Box(
                 modifier = Modifier
@@ -313,7 +313,7 @@ onClick = {onItemClick(World) },
                     ),
                     onClick={onItemClick(Draw)}
                 ){
-                    Text("Draw a Block", fontFamily = BloopTitleFont)
+                    Text(stringResource(R.string.main_draw_block), fontFamily = BloopTitleFont)
                 }
 
             }
@@ -325,7 +325,7 @@ onClick = {onItemClick(World) },
                 colors = ButtonDefaults.buttonColors(containerColor = BloopTeal),
                 onClick = { onItemClick(Gallery) }
             ) {
-                Text("My Blocks", fontFamily = BloopTitleFont)
+                Text(stringResource(R.string.gallery_title), fontFamily = BloopTitleFont)
             }
 
 
@@ -338,7 +338,7 @@ onClick = {onItemClick(World) },
 @Composable
 fun Greeting(name: String, modifier: Modifier = Modifier) {
     Text(
-        text = "Hello $name !",
+        text = stringResource(R.string.main_hello, name),
         modifier = modifier.padding(16.dp, 16.dp),
         style = MaterialTheme.typography.bodyLarge
     )

@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -45,6 +46,12 @@ import com.example.bloopyblocks.ui.theme.BloopDark
 import com.example.bloopyblocks.ui.theme.BloopLinen
 import com.example.bloopyblocks.ui.theme.BloopTeal
 import com.example.bloopyblocks.world.bloopLine
+import com.example.bloopyblocks.world.BLOOP_SAY_PICK
+import com.example.bloopyblocks.world.BLOOP_SAY_PLACE
+import com.example.bloopyblocks.world.BLOOP_SAY_NICE
+import com.example.bloopyblocks.world.BLOOP_SAY_TOWN
+import com.example.bloopyblocks.world.BLOOP_SAY_TAKE_OUT
+import com.example.bloopyblocks.world.BLOOP_SAY_NOTHING
 import com.example.bloopyblocks.world.WorldViewModel
 
 @Composable
@@ -66,7 +73,16 @@ fun WorldScreen(
     val worlds by viewModel.savedWorlds.collectAsState()
     val blocksById = blocks.associateBy { it.id }
     // empty cells are "", so anything else is a placed block
-    val line = bloopLine(mode, selectedId, cells.count { it.isNotEmpty() })
+    val rawLine = bloopLine(mode, selectedId, cells.count { it.isNotEmpty() })
+    val line = when (rawLine) {
+        BLOOP_SAY_PICK -> stringResource(R.string.world_bloop_pick)
+        BLOOP_SAY_PLACE -> stringResource(R.string.world_bloop_place)
+        BLOOP_SAY_NICE -> stringResource(R.string.draw_say_filled)
+        BLOOP_SAY_TOWN -> stringResource(R.string.world_bloop_town)
+        BLOOP_SAY_TAKE_OUT -> stringResource(R.string.world_bloop_take_out)
+        BLOOP_SAY_NOTHING -> stringResource(R.string.world_bloop_nothing)
+        else -> rawLine
+    }
 
     Column(
         modifier = modifier.safeDrawingPadding().padding(16.dp),
@@ -84,10 +100,10 @@ fun WorldScreen(
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ModeButton("Place", mode == WorldMode.PLACE) { viewModel.setMode(WorldMode.PLACE) }
-            ModeButton("Take out", mode == WorldMode.TAKE_OUT) { viewModel.setMode(WorldMode.TAKE_OUT) }
-            OutlinedButton(onClick = viewModel::undo) { Text("Undo") }
-            OutlinedButton(onClick = viewModel::redo) { Text("Redo") }
+            ModeButton(stringResource(R.string.world_place), mode == WorldMode.PLACE) { viewModel.setMode(WorldMode.PLACE) }
+            ModeButton(stringResource(R.string.world_take_out), mode == WorldMode.TAKE_OUT) { viewModel.setMode(WorldMode.TAKE_OUT) }
+            OutlinedButton(onClick = viewModel::undo) { Text(stringResource(R.string.world_undo)) }
+            OutlinedButton(onClick = viewModel::redo) { Text(stringResource(R.string.world_redo)) }
         }
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -106,7 +122,7 @@ fun WorldScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = BloopTeal),
                 contentPadding = tight,
                 modifier = Modifier.weight(1f)
-            ) { Text("Save world", maxLines = 1) }
+            ) { Text(stringResource(R.string.world_save), maxLines = 1) }
 
             // clears the grid for a fresh start, Undo can bring it back
             OutlinedButton(
@@ -114,22 +130,31 @@ fun WorldScreen(
                 enabled = cells.any { it.isNotEmpty() } || savedName.isNotEmpty(),
                 contentPadding = tight,
                 modifier = Modifier.weight(1f)
-            ) { Text("New world", maxLines = 1) }
+            ) { Text(stringResource(R.string.world_new), maxLines = 1) }
 
             // opens the list of saved worlds, always on so the empty list can explain itself
             OutlinedButton(
                 onClick = { showWorlds = true },
                 contentPadding = tight,
                 modifier = Modifier.weight(1f)
-            ) { Text("My worlds", maxLines = 1) }
+            ) { Text(stringResource(R.string.worlds_title), maxLines = 1) }
         }
 
         // the result of the last save, an error wins over the saved name
         val error = saveError
         if (error != null) {
-            Text(error, color = BloopCoral, fontFamily = BloopBodyFont, fontSize = 14.sp)
+            Text(
+                text = when (error) {
+                    "World repository is not available." -> stringResource(R.string.world_repository_error)
+                    "Please enter a world name." -> stringResource(R.string.world_enter_name)
+                    else -> stringResource(R.string.world_save_error)
+                },
+                color = BloopCoral,
+                fontFamily = BloopBodyFont,
+                fontSize = 14.sp
+            )
         } else if (savedName.isNotEmpty()) {
-            Text("Saved as $savedName", color = BloopDark, fontFamily = BloopBodyFont, fontSize = 14.sp)
+            Text(stringResource(R.string.world_saved_as, savedName), color = BloopDark, fontFamily = BloopBodyFont, fontSize = 14.sp)
         }
     }
 
@@ -160,6 +185,7 @@ fun WorldScreen(
 // The bubble takes the room that's left and wraps long lines
 @Composable
 private fun BloopRow(line: String, onBack: () -> Unit) {
+    val backDescription = stringResource(R.string.settings_back)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -168,7 +194,7 @@ private fun BloopRow(line: String, onBack: () -> Unit) {
         // takes the kid back to Home, TalkBack reads it as "Back"
         IconButton(
             onClick = onBack,
-            modifier = Modifier.semantics { contentDescription = "Back" }
+            modifier = Modifier.semantics { contentDescription = backDescription }
         ) {
             Text(text = "←", fontSize = 28.sp, color = BloopDark)
         }

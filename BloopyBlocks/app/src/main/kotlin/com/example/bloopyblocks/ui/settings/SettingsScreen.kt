@@ -78,7 +78,7 @@ fun SettingsScreen(
         SettingsRow(label = stringResource(R.string.settings_sound), isOn = isSoundOn, onChange = onSoundChange)
         SettingsRow(label = stringResource(R.string.settings_vibration), isOn = isVibrationOn, onChange = onVibrationChange)
         LanguageRow(language = language, onChange = onLanguageChange)
-        SettingsRow(label = "Big text", isOn = isBigText, onChange = onBigTextChange)
+        SettingsRow(label = stringResource(R.string.settings_big_text), isOn = isBigText, onChange = onBigTextChange)
         ThemeRow(theme = theme, onChange = onThemeChange)
 
     }
@@ -119,15 +119,15 @@ private fun ThemeRow(theme: String, onChange: (String) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = "Theme",
+            text = stringResource(R.string.settings_theme),
             fontSize = 18.sp,
             fontFamily = BloopBodyFont,
             color = textColor(),
             modifier = Modifier.weight(1f)
         )
-        LanguageButton("Phone", theme == "system") { onChange("system") }
-        LanguageButton("Light", theme == "light") { onChange("light") }
-        LanguageButton("Dark", theme == "dark") { onChange("dark") }
+        LanguageButton(stringResource(R.string.settings_theme_system), theme == "system") { onChange("system") }
+        LanguageButton(stringResource(R.string.settings_theme_light), theme == "light") { onChange("light") }
+        LanguageButton(stringResource(R.string.settings_theme_dark), theme == "dark") { onChange("dark") }
     }
 }
 // dark colors for the settings screen, used when the theme is dark
