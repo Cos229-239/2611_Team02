@@ -22,19 +22,28 @@ fun WorldGridView(
     width: Int,
     height: Int,
     blocks: Map<String, Block>,
-    onCellTapped: (x: Int, y: Int) -> Unit,
-    modifier: Modifier = Modifier
+    // null makes the picture look-only, so taps pass through to whatever holds it (like a list row)
+    onCellTapped: ((x: Int, y: Int) -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    // small previews turn the lines off so they read as a picture
+    showGridLines: Boolean = true
 ) {
     Canvas(
         modifier = modifier
             .aspectRatio(width.toFloat() / height.toFloat())
-            .pointerInput(width, height) {
-                detectTapGestures { tap ->
-                    val x = (tap.x / (size.width.toFloat() / width)).toInt()
-                    val y = (tap.y / (size.height.toFloat() / height)).toInt()
-                    onCellTapped(x, y)
+            .then(
+                if (onCellTapped != null) {
+                    Modifier.pointerInput(width, height) {
+                        detectTapGestures { tap ->
+                            val x = (tap.x / (size.width.toFloat() / width)).toInt()
+                            val y = (tap.y / (size.height.toFloat() / height)).toInt()
+                            onCellTapped(x, y)
+                        }
+                    }
+                } else {
+                    Modifier
                 }
-            }
+            )
     ) {
         val cellWidth = size.width / width
         val cellHeight = size.height / height
@@ -50,15 +59,17 @@ fun WorldGridView(
         }
 
         // then draw each grid line once, snapped to whole screen pixels so they all look the same
-        val lineColor = Color(0x33000000)
-        val linePx = 1.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()
-        for (i in 0..width) {
-            val lineX = (i * cellWidth).roundToInt().toFloat().coerceAtMost(size.width - linePx)
-            drawRect(lineColor, Offset(lineX, 0f), Size(linePx, size.height))
-        }
-        for (j in 0..height) {
-            val lineY = (j * cellHeight).roundToInt().toFloat().coerceAtMost(size.height - linePx)
-            drawRect(lineColor, Offset(0f, lineY), Size(size.width, linePx))
+        if (showGridLines) {
+            val lineColor = Color(0x33000000)
+            val linePx = 1.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()
+            for (i in 0..width) {
+                val lineX = (i * cellWidth).roundToInt().toFloat().coerceAtMost(size.width - linePx)
+                drawRect(lineColor, Offset(lineX, 0f), Size(linePx, size.height))
+            }
+            for (j in 0..height) {
+                val lineY = (j * cellHeight).roundToInt().toFloat().coerceAtMost(size.height - linePx)
+                drawRect(lineColor, Offset(0f, lineY), Size(size.width, linePx))
+            }
         }
     }
 }

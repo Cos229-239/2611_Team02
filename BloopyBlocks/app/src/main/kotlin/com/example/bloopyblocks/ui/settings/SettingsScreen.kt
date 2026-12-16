@@ -78,8 +78,10 @@ fun SettingsScreen(
         SettingsRow(label = stringResource(R.string.settings_sound), isOn = isSoundOn, onChange = onSoundChange)
         SettingsRow(label = stringResource(R.string.settings_vibration), isOn = isVibrationOn, onChange = onVibrationChange)
         LanguageRow(language = language, onChange = onLanguageChange)
-        SettingsRow(label = stringResource(R.string.settings_big_text), isOn = isBigText, onChange = onBigTextChange)
-        ThemeRow(theme = theme, onChange = onThemeChange)
+        SettingsRow(label = "Big text", isOn = isBigText, onChange = onBigTextChange)
+
+        // Theme is hidden until every screen supports dark mode
+        // ThemeRow(theme = theme, onChange = onThemeChange)
 
     }
 }
@@ -119,15 +121,15 @@ private fun ThemeRow(theme: String, onChange: (String) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = stringResource(R.string.settings_theme),
+            text = "Theme",
             fontSize = 18.sp,
             fontFamily = BloopBodyFont,
             color = textColor(),
             modifier = Modifier.weight(1f)
         )
-        LanguageButton(stringResource(R.string.settings_theme_system), theme == "system") { onChange("system") }
-        LanguageButton(stringResource(R.string.settings_theme_light), theme == "light") { onChange("light") }
-        LanguageButton(stringResource(R.string.settings_theme_dark), theme == "dark") { onChange("dark") }
+        LanguageButton("Phone", theme == "system") { onChange("system") }
+        LanguageButton("Light", theme == "light") { onChange("light") }
+        LanguageButton("Dark", theme == "dark") { onChange("dark") }
     }
 }
 // dark colors for the settings screen, used when the theme is dark
@@ -185,7 +187,8 @@ private fun LanguageButton(text: String, isPicked: Boolean, onClick: () -> Unit)
         text = text,
         fontSize = 16.sp,
         fontFamily = BloopBodyFont,
-        color = if (isPicked) Color.White else textColor(),        modifier = Modifier
+        color = if (isPicked) Color.White else textColor(),
+        modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(if (isPicked) BloopTeal else backgroundColor())            .clickable(onClick = onClick)
             .semantics { selected = isPicked }

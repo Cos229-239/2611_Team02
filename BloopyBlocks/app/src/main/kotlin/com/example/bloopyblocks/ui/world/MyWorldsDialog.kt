@@ -24,10 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,27 +34,28 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.bloopyblocks.R
+import com.example.bloopyblocks.data.Block
 import com.example.bloopyblocks.data.World
 import com.example.bloopyblocks.ui.theme.BloopBodyFont
 import com.example.bloopyblocks.ui.theme.BloopCoral
 import com.example.bloopyblocks.ui.theme.BloopCreamDeep
 import com.example.bloopyblocks.ui.theme.BloopDark
+import com.example.bloopyblocks.ui.theme.BloopSky
 import com.example.bloopyblocks.ui.theme.BloopTitleFont
 import com.example.bloopyblocks.world.blockCount
 import com.example.bloopyblocks.world.myWorldsLine
-import com.example.bloopyblocks.world.BLOOP_NO_WORLDS
-import com.example.bloopyblocks.world.BLOOP_PICK_WORLD
 
 // The My worlds popup: tap a world to open it, Delete asks first
 @Composable
 fun MyWorldsDialog(
     worlds: List<World>,
+    blocks: Map<String, Block>,
     onOpen: (World) -> Unit,
     onDelete: (World) -> Unit,
     onClose: () -> Unit
 ) {
     Dialog(onDismissRequest = onClose) {
-        MyWorldsCard(worlds = worlds, onOpen = onOpen, onDelete = onDelete, onClose = onClose)
+        MyWorldsCard(worlds = worlds, blocks = blocks, onOpen = onOpen, onDelete = onDelete, onClose = onClose)
     }
 }
 
@@ -63,6 +63,7 @@ fun MyWorldsDialog(
 @Composable
 fun MyWorldsCard(
     worlds: List<World>,
+    blocks: Map<String, Block>,
     onOpen: (World) -> Unit,
     onDelete: (World) -> Unit,
     onClose: () -> Unit,
@@ -79,7 +80,7 @@ fun MyWorldsCard(
         verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(text = stringResource(R.string.worlds_title), color = BloopDark, fontFamily = BloopTitleFont, fontSize = 22.sp)
+        Text(text = "My worlds", color = BloopDark, fontFamily = BloopTitleFont, fontSize = 22.sp)
 
         Row(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -91,11 +92,7 @@ fun MyWorldsCard(
                 modifier = Modifier.size(40.dp)
             )
             Text(
-                text = when (myWorldsLine(worlds.size)) {
-                    BLOOP_NO_WORLDS -> stringResource(R.string.worlds_empty)
-                    BLOOP_PICK_WORLD -> stringResource(R.string.worlds_pick)
-                    else -> myWorldsLine(worlds.size)
-                },
+                text = myWorldsLine(worlds.size),
                 color = BloopDark,
                 fontFamily = BloopBodyFont,
                 fontSize = 15.sp,
@@ -108,62 +105,75 @@ fun MyWorldsCard(
 
         // scrolls when there are many worlds, the popup never grows past this height
         LazyColumn(
-            modifier = Modifier.heightIn(max = 280.dp),
+            modifier = Modifier.heightIn(max = 320.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(worlds, key = { it.id }) { world ->
-                WorldRow(world = world, onOpen = { onOpen(world) }, onDelete = { toDelete = world })
+                WorldRow(world = world, blocks = blocks, onOpen = { onOpen(world) }, onDelete = { toDelete = world })
             }
         }
 
         if (worlds.isNotEmpty()) {
             Text(
-                text = stringResource(R.string.worlds_replace_warning),
+                text = "Opening a world replaces what you're building. Save first to keep it.",
                 color = BloopDark,
                 fontFamily = BloopBodyFont,
                 fontSize = 13.sp
             )
         }
 
-        OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.worlds_close)) }
+        OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Close") }
     }
 
     toDelete?.let { world ->
         AlertDialog(
             onDismissRequest = { toDelete = null },
-            title = { Text(stringResource(R.string.worlds_delete_title, world.name)) },
-            text = { Text(stringResource(R.string.worlds_delete_warning)) },
+            title = { Text("Delete ${world.name}?") },
+            text = { Text("This can't be undone.") },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete(world)
                     toDelete = null
-                }) { Text(stringResource(R.string.common_delete), color = BloopCoral) }
+                }) { Text("Delete", color = BloopCoral) }
             },
-            dismissButton = { TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.worlds_keep)) } }
+            dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Keep it") } }
         )
     }
 }
 
 // One saved world: its name and how many blocks are in it. Tapping the row opens it
 @Composable
-private fun WorldRow(world: World, onOpen: () -> Unit, onDelete: () -> Unit) {
-    val deleteDescription = stringResource(R.string.worlds_delete_accessibility, world.name)
+private fun WorldRow(world: World, blocks: Map<String, Block>, onOpen: () -> Unit, onDelete: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(BloopCreamDeep, RoundedCornerShape(14.dp))
-            .clickable(onClickLabel = stringResource(R.string.worlds_open_accessibility, world.name), onClick = onOpen)
-            .padding(start = 14.dp),
+            .clickable(onClickLabel = "Open ${world.name}", onClick = onOpen)
+            .padding(start = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // a small picture of the world, drawn by the same grid view the World screen uses.
+        // No grid lines and not tappable, so a tap on it opens the world like the rest of the row
+        WorldGridView(
+            cells = world.cells,
+            width = world.width,
+            height = world.height,
+            blocks = blocks,
+            showGridLines = false,
+            modifier = Modifier
+                .size(64.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(BloopSky)
+        )
         Column(modifier = Modifier.weight(1f).padding(vertical = 10.dp)) {
             Text(world.name, color = BloopDark, fontFamily = BloopTitleFont, fontSize = 17.sp)
-            Text(pluralStringResource(R.plurals.worlds_block_count, blockCount(world), blockCount(world)), color = BloopDark, fontFamily = BloopBodyFont, fontSize = 13.sp)
+            Text("${blockCount(world)} blocks", color = BloopDark, fontFamily = BloopBodyFont, fontSize = 13.sp)
         }
         TextButton(
             onClick = onDelete,
-            modifier = Modifier.semantics { contentDescription = deleteDescription }
-        ) { Text(stringResource(R.string.common_delete), color = BloopCoral) }
+            modifier = Modifier.semantics { contentDescription = "Delete ${world.name}" }
+        ) { Text("Delete", color = BloopCoral) }
     }
 }
 
@@ -175,6 +185,7 @@ private fun MyWorldsCardPreview() {
             World(id = "1", name = "Beach", cells = List(64) { if (it > 55) "grass" else "" }),
             World(id = "2", name = "Castle", cells = List(64) { if (it % 9 == 0) "brick" else "" })
         ),
+        blocks = sampleBlocks.associateBy { it.id },
         onOpen = {}, onDelete = {}, onClose = {},
         modifier = Modifier.padding(16.dp)
     )
