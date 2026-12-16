@@ -79,7 +79,9 @@ fun SettingsScreen(
         SettingsRow(label = stringResource(R.string.settings_vibration), isOn = isVibrationOn, onChange = onVibrationChange)
         LanguageRow(language = language, onChange = onLanguageChange)
         SettingsRow(label = "Big text", isOn = isBigText, onChange = onBigTextChange)
-        ThemeRow(theme = theme, onChange = onThemeChange)
+
+        // Theme is hidden until every screen supports dark mode
+        // ThemeRow(theme = theme, onChange = onThemeChange)
 
     }
 }
@@ -185,7 +187,8 @@ private fun LanguageButton(text: String, isPicked: Boolean, onClick: () -> Unit)
         text = text,
         fontSize = 16.sp,
         fontFamily = BloopBodyFont,
-        color = if (isPicked) Color.White else textColor(),        modifier = Modifier
+        color = if (isPicked) Color.White else textColor(),
+        modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(if (isPicked) BloopTeal else backgroundColor())            .clickable(onClick = onClick)
             .semantics { selected = isPicked }
