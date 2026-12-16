@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,19 +42,19 @@ fun WelcomeScreen(onStart: () -> Unit){
     ) {
         Image(
             painter = painterResource(R.drawable.bloop),
-            contentDescription = "Bloop" ,
+            contentDescription = stringResource(R.string.gallery_bloop_description),
             modifier = Modifier.size(120.dp)
         )
         Spacer(modifier = Modifier.height(24.dp))
         Text(
-            text = "Bloopy Blocks",
+            text = stringResource(R.string.app_name),
             fontSize = 32.sp,
             fontFamily = BloopTitleFont,
             color = BloopDark
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Draw blocks. Build your world.",
+            text = stringResource(R.string.welcome_tagline),
             fontSize = 16.sp,
             fontFamily = BloopBodyFont,
             color = BloopGray
@@ -67,7 +68,7 @@ fun WelcomeScreen(onStart: () -> Unit){
             colors = ButtonDefaults.buttonColors(containerColor = BloopTeal)
         ) {
             Text(
-                text = "Start Building",
+                text = stringResource(R.string.welcome_start),
                 fontSize = 18.sp,
                 fontFamily = BloopBodyFont
             )

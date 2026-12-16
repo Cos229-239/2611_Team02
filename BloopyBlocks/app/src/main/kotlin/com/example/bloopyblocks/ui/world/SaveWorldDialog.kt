@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,7 +36,6 @@ import com.example.bloopyblocks.ui.theme.BloopTeal
 import com.example.bloopyblocks.ui.theme.BloopTitleFont
 import com.example.bloopyblocks.world.WorldNameCheck
 import com.example.bloopyblocks.world.checkWorldName
-import com.example.bloopyblocks.world.worldNameLine
 
 // The Save your world popup. onSave gets the trimmed name, so whoever calls this can hand it to the save code.
 @Composable
@@ -61,7 +61,7 @@ fun SaveWorldCard(onSave: (String) -> Unit, onCancel: () -> Unit, modifier: Modi
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Save your world",
+            text = stringResource(R.string.world_save_title),
             color = BloopDark,
             fontFamily = BloopTitleFont,
             fontSize = 22.sp
@@ -71,7 +71,7 @@ fun SaveWorldCard(onSave: (String) -> Unit, onCancel: () -> Unit, modifier: Modi
             value = name,
             onValueChange = { name = it },
             singleLine = true,
-            label = { Text("World name") },
+            label = { Text(stringResource(R.string.world_name_label)) },
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -86,7 +86,12 @@ fun SaveWorldCard(onSave: (String) -> Unit, onCancel: () -> Unit, modifier: Modi
                 modifier = Modifier.size(40.dp)
             )
             Text(
-                text = worldNameLine(check),
+                text = when (check) {
+                    WorldNameCheck.OK -> stringResource(R.string.world_name_good)
+                    WorldNameCheck.EMPTY -> stringResource(R.string.world_name_empty)
+                    WorldNameCheck.TOO_LONG -> stringResource(R.string.world_name_long)
+                    WorldNameCheck.LOOKS_PRIVATE -> stringResource(R.string.world_name_private)
+                },
                 color = BloopDark,
                 fontFamily = BloopBodyFont,
                 fontSize = 15.sp,
@@ -102,9 +107,9 @@ fun SaveWorldCard(onSave: (String) -> Unit, onCancel: () -> Unit, modifier: Modi
             enabled = check == WorldNameCheck.OK,
             colors = ButtonDefaults.buttonColors(containerColor = BloopTeal),
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Save World") }
+        ) { Text(stringResource(R.string.world_save)) }
 
-        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.common_cancel)) }
     }
 }
 

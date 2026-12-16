@@ -77,6 +77,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -132,29 +134,34 @@ const val DRAW_WORD_SAVE_MINE = "Save my block"
 const val DRAW_WORD_KEEP = "Keep drawing"
 const val DRAW_WORD_LEAVE = "Leave"
 
-// what talkback reads for the back arrow and for each pot, in tray order
 const val DRAW_LABEL_BACK = "Back"
-val DrawPotNames = listOf(
-    "Teal", "Yellow", "Coral", "Blue",
-    "Brown", "Green", "Black", "White",
-    "Purple", "Orange", "Pink", DRAW_WORD_ERASE
-)
 
-// what talkback reads for each pot's three shades, erase's row is blank but stays, names get read once more as erase gets picked
-val DrawShadeNames = listOf(
-    "Light teal", "Plain teal", "Dark teal",
-    "Light yellow", "Plain yellow", "Dark yellow",
-    "Light coral", "Plain coral", "Dark coral",
-    "Light blue", "Plain blue", "Dark blue",
-    "Light brown", "Plain brown", "Dark brown",
-    "Light green", "Plain green", "Dark green",
-    "Light gray", "Gray", "Plain black",
-    "Plain white", "Light silver", "Silver",
-    "Light purple", "Plain purple", "Dark purple",
-    "Light orange", "Plain orange", "Dark orange",
-    "Light pink", "Plain pink", "Dark pink",
-    "", "", ""
-)
+@Composable
+private fun translatedDrawText(text: String): String = when (text) {
+    DRAW_SAY_OPEN -> stringResource(R.string.draw_say_open)
+    DRAW_SAY_GOING -> stringResource(R.string.draw_say_going)
+    DRAW_SAY_FILL -> stringResource(R.string.draw_say_fill)
+    DRAW_SAY_FILLED -> stringResource(R.string.draw_say_filled)
+    "I love it!" -> stringResource(R.string.draw_say_love)
+    "So cool!" -> stringResource(R.string.draw_say_cool)
+    DRAW_SAY_SAVED -> stringResource(R.string.draw_saved)
+    DRAW_WORD_UNDO -> stringResource(R.string.world_undo)
+    DRAW_WORD_FILL -> stringResource(R.string.draw_fill)
+    DRAW_WORD_ERASE -> stringResource(R.string.draw_erase)
+    DRAW_WORD_SAVE_BLOCK -> stringResource(R.string.draw_save_block)
+    DRAW_SAY_NAME -> stringResource(R.string.draw_name_block)
+    DRAW_SAY_NO_NAME -> stringResource(R.string.draw_no_name)
+    DRAW_SAY_FAILED -> stringResource(R.string.draw_failed)
+    DRAW_WORD_NOT_YET -> stringResource(R.string.draw_not_yet)
+    DRAW_WORD_SAVE -> stringResource(R.string.common_save)
+    DRAW_SAY_UNSAVED -> stringResource(R.string.draw_unsaved)
+    DRAW_SAY_LOSE -> stringResource(R.string.draw_leave_warning)
+    DRAW_WORD_SAVE_MINE -> stringResource(R.string.draw_save_mine)
+    DRAW_WORD_KEEP -> stringResource(R.string.draw_keep)
+    DRAW_WORD_LEAVE -> stringResource(R.string.draw_leave)
+    DRAW_LABEL_BACK -> stringResource(R.string.settings_back)
+    else -> text
+}
 
 // the back arrow, pots in a tray row, a pressed piece's shrink, and the fill spread and a color swap in ms
 private const val DRAW_BACK_ARROW = "←"
@@ -732,6 +739,7 @@ private fun paintPatch(pixels: List<Int>, patch: List<Int>, count: Int, color: I
 @Composable
 private fun DrawTopRow(state: DrawScreenState, line: String, canUndo: Boolean, isFree: Boolean, onBack: () -> Unit, onUndo: () -> Unit)
 {
+    val backDescription = translatedDrawText(DRAW_LABEL_BACK)
     // bloop and his bubble leave their seat while he sits on the leave popup or jumps on the saved one, their spot is kept
     var seat = 1f
     if (state.popup.intValue == DRAW_POPUP_LEAVE || state.leaveShow.value > 0f || state.isSaved.value)
@@ -750,7 +758,7 @@ private fun DrawTopRow(state: DrawScreenState, line: String, canUndo: Boolean, i
         // back says its name to talkback and notes where it sits, the leave popup grows out of it
         val backLook = Modifier
             .size(DrawBackSize)
-            .semantics { contentDescription = DRAW_LABEL_BACK }
+            .semantics { contentDescription = backDescription }
             .onGloballyPositioned { state.backCenter = it.localToRoot(Offset(it.size.width / 2f, it.size.height / 2f)) }
         DrawButton(DRAW_BACK_ARROW, DrawArrowStyle, DRAW_LOOK_WHITE, false, isFree, backLook, onBack)
         // bloop claps at rest, and watches and leans in while a finger paints
@@ -762,7 +770,7 @@ private fun DrawTopRow(state: DrawScreenState, line: String, canUndo: Boolean, i
             lean = state.lean.value
         }
         DrawBloop(state, DrawHop, state.hop.value, rest, lean, Modifier.size(DrawBloopSize).alpha(seat))
-        Text(line, bubble, style = DrawTextStyle)
+        Text(translatedDrawText(line), bubble, style = DrawTextStyle)
         DrawButton(DRAW_WORD_UNDO, DrawTextStyle, DRAW_LOOK_WHITE, false, canUndo, Modifier.size(DrawUndoWidth, DrawBackSize), onUndo)
     }
 }
@@ -801,7 +809,7 @@ private fun DrawSavedPopup(state: DrawScreenState)
     {
         DrawBloop(state, DrawJump, state.jump.value, DRAW_BLOOP_CHEER, 0f, Modifier.size(DrawJumpSize))
         // talkback says Saved! on its own for a kid who can't see the jump
-        Text(DRAW_SAY_SAVED, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, style = DrawTitleStyle)
+        Text(translatedDrawText(DRAW_SAY_SAVED), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, style = DrawTitleStyle)
     }
 }
 
@@ -819,9 +827,9 @@ private fun DrawLeavePopup(state: DrawScreenState, pixels: List<Int>, onSave: ()
         Image(painterResource(R.drawable.bloop_watching), null, sit)
         Column(getPopupShell(state, Modifier), Arrangement.spacedBy(DrawPopupGap), Alignment.CenterHorizontally)
         {
-            Text(DRAW_SAY_UNSAVED, style = DrawTitleStyle)
+            Text(translatedDrawText(DRAW_SAY_UNSAVED), style = DrawTitleStyle)
             DrawPicture(pixels)
-            Text(DRAW_SAY_LOSE, style = DrawLineStyle)
+            Text(translatedDrawText(DRAW_SAY_LOSE), style = DrawLineStyle)
             // the Save my block button notes where it sits, the save popup grows out of it
             val saveLook = button.onGloballyPositioned { state.saveMineCenter = it.localToRoot(Offset(it.size.width / 2f, it.size.height / 2f)) }
             DrawButton(DRAW_WORD_SAVE_MINE, DrawPopStyle, DRAW_LOOK_TEAL, false, true, saveLook, onSave)
@@ -856,7 +864,7 @@ private fun DrawSavePopup(state: DrawScreenState, pixels: List<Int>, onType: (St
         .focusRequester(focus)
     Column(getPopupShell(state, getPopupLayer(state, state.saveShow.value, state.saveOrigin, true)), Arrangement.spacedBy(DrawPopupGap), Alignment.CenterHorizontally)
     {
-        Text(DRAW_SAY_NAME, style = DrawTitleStyle)
+        Text(translatedDrawText(DRAW_SAY_NAME), style = DrawTitleStyle)
         DrawPicture(pixels)
         // the padding sits inside the field, so a tap anywhere on it lands in the name
         BasicTextField(state.name.value, onType, field, textStyle = DrawTextStyle, singleLine = true, cursorBrush = SolidColor(BloopDark), decorationBox = { text ->
@@ -869,7 +877,7 @@ private fun DrawSavePopup(state: DrawScreenState, pixels: List<Int>, onType: (St
         var line = ""
         if (state.lineShow.value > 0f)
         {
-            line = state.line.value
+            line = translatedDrawText(state.line.value)
         }
         Text(line, Modifier.heightIn(DrawLineHeight).alpha(state.lineShow.value), style = DrawLineStyle)
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(DrawGap))
@@ -991,6 +999,7 @@ private fun getPieceSize(width: Dp): Dp
 @Composable
 private fun DrawPot(index: Int, pot: MutableIntState, shade: MutableIntState, isFree: Boolean, size: Dp)
 {
+    val potNames = stringArrayResource(R.array.draw_pot_names)
     val source = remember { MutableInteractionSource() }
     val isPicked = pot.intValue == index
     var color = getSquareColor(DrawPotColors[index])
@@ -1023,14 +1032,14 @@ private fun DrawPot(index: Int, pot: MutableIntState, shade: MutableIntState, is
         .scale(scale)
         .drawBehind { drawPiece(this, face, true, isPicked && isFree, hasRim) }
         .selectable(isPicked, source, null, isFree, Role.RadioButton, ::pick)
-        .semantics { contentDescription = DrawPotNames[index] }
+        .semantics { contentDescription = potNames[index] }
     Box(look, Alignment.Center)
     {
         // big text on a small pot stays one line and spills past the circle a little instead of getting cut
         if (index == DRAW_ERASE_POT)
         {
             val word = Modifier.wrapContentWidth(Alignment.CenterHorizontally, true)
-            Text(DRAW_WORD_ERASE, word, style = DrawTextStyle, softWrap = false, maxLines = 1)
+            Text(translatedDrawText(DRAW_WORD_ERASE), word, style = DrawTextStyle, softWrap = false, maxLines = 1)
         }
     }
 }
@@ -1039,6 +1048,7 @@ private fun DrawPot(index: Int, pot: MutableIntState, shade: MutableIntState, is
 @Composable
 private fun DrawShade(slot: Int, pot: MutableIntState, shade: MutableIntState, isFree: Boolean, size: Dp)
 {
+    val shadeNames = stringArrayResource(R.array.draw_shade_names)
     val source = remember { MutableInteractionSource() }
     val hasShades = pot.intValue != DRAW_ERASE_POT
     val isPicked = hasShades && shade.intValue == slot
@@ -1071,7 +1081,7 @@ private fun DrawShade(slot: Int, pot: MutableIntState, shade: MutableIntState, i
     {
         look = look
             .selectable(isPicked, source, null, isFree, Role.RadioButton, ::pick)
-            .semantics { contentDescription = DrawShadeNames[pot.intValue * DRAW_SHADE_COUNT + slot] }
+            .semantics { contentDescription = shadeNames[pot.intValue * DRAW_SHADE_COUNT + slot] }
     }
     Box(look)
 }
@@ -1128,7 +1138,7 @@ private fun DrawButton(text: String, style: TextStyle, look: Int, isPicked: Bool
         .clickable(source, null, isEnabled, null, Role.Button, onClick)
     Box(look, Alignment.Center)
     {
-        Text(text, style = style)
+        Text(translatedDrawText(text), style = style)
     }
 }
 

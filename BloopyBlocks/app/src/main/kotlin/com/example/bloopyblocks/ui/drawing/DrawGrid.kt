@@ -24,6 +24,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.res.stringResource
+import com.example.bloopyblocks.R
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -62,11 +64,12 @@ fun DrawGrid(
     val onStartNow = rememberUpdatedState(onStrokeStart)
     val onEndNow = rememberUpdatedState(onStrokeEnd)
     // fills the width up to the max and stays square
+    val gridLabel = stringResource(R.string.draw_grid_accessibility)
     val gridModifier = modifier
         .widthIn(0.dp, GridMaxWidth)
         .fillMaxWidth()
         .aspectRatio(1f)
-        .semantics { contentDescription = GRID_LABEL }
+        .semantics { contentDescription = gridLabel }
         .systemGestureExclusion { getBackSwipeRect(it.size.width.toFloat(), it.size.height.toFloat(), density) }
         .pointerInput(Unit)
         {
