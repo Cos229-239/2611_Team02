@@ -40,10 +40,9 @@
     <string name="main_first_block">Draw your first block!</string>
     <plurals name="main_blocks_count"><item quantity="one">You have 1 block</item><item quantity="other">You have %1$d blocks</item></plurals>
     <string name="main_world_accessibility">Your world</string>
-    <string name="main_bloop_message">Your world is waiting for you!
-Ready to build more?</string>
-    <string name="main_keep_building">Keep building</string>
-    <string name="main_draw_block">Draw a block</string>
+    <string name="main_bloop_message">Your world missed you!\nReady to build more?</string>
+    <string name="main_keep_building">Keep Building</string>
+    <string name="main_draw_block">Draw a Block</string>
     <string name="main_hello">Hello %1$s!</string>
     <string name="welcome_tagline">Draw blocks. Build your world.</string>
     <string name="welcome_start">Start building</string>
