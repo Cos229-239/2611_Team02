@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.DpRect
 import androidx.test.espresso.Espresso
+import com.example.bloopyblocks.R
 import com.example.bloopyblocks.data.BlockRepository
 import com.example.bloopyblocks.data.local.BlockEntity
 import kotlinx.coroutines.flow.flowOf
@@ -93,6 +94,13 @@ class DrawScreenTest
         homeTrips++
     }
 
+    // returns a pot's talkback name from the string file, pots go in tray order
+    private fun getPotName(index: Int): String
+    {
+        val names = composeTestRule.activity.resources.getStringArray(R.array.draw_pot_names)
+        return names[index]
+    }
+
     // taps the middle of one square
     private fun tapSquare(index: Int)
     {
@@ -149,12 +157,12 @@ class DrawScreenTest
     @Test
     fun potsPaintAndErase()
     {
-        composeTestRule.onNodeWithContentDescription(DrawPotNames[0]).assertIsSelected()
+        composeTestRule.onNodeWithContentDescription(getPotName(0)).assertIsSelected()
         composeTestRule.onNodeWithText(DRAW_SAY_OPEN).assertExists()
         composeTestRule.onNodeWithText(DRAW_WORD_UNDO).assertIsNotEnabled()
-        composeTestRule.onNodeWithContentDescription(DrawPotNames[2]).performClick()
-        composeTestRule.onNodeWithContentDescription(DrawPotNames[2]).assertIsSelected()
-        composeTestRule.onNodeWithContentDescription(DrawPotNames[0]).assertIsNotSelected()
+        composeTestRule.onNodeWithContentDescription(getPotName(2)).performClick()
+        composeTestRule.onNodeWithContentDescription(getPotName(2)).assertIsSelected()
+        composeTestRule.onNodeWithContentDescription(getPotName(0)).assertIsNotSelected()
         tapSquare(0)
         assertEquals(coral, readSquareColor(0))
         composeTestRule.onNodeWithText(DRAW_SAY_GOING).assertExists()
@@ -168,21 +176,21 @@ class DrawScreenTest
     fun shadesPaintAndThePotWearsThem()
     {
         composeTestRule.onNodeWithContentDescription("Plain teal").assertIsSelected()
-        composeTestRule.onNodeWithContentDescription(DrawPotNames[3]).performClick()
+        composeTestRule.onNodeWithContentDescription(getPotName(3)).performClick()
         composeTestRule.onNodeWithContentDescription("Plain blue").assertIsSelected()
         tapSquare(0)
         assertEquals(blue, readSquareColor(0))
         composeTestRule.onNodeWithContentDescription("Light blue").performClick()
         composeTestRule.onNodeWithContentDescription("Light blue").assertIsSelected()
         composeTestRule.onNodeWithContentDescription("Plain blue").assertIsNotSelected()
-        composeTestRule.onNodeWithContentDescription(DrawPotNames[3]).assertIsSelected()
-        assertEquals(lightBlue, readPieceColor(DrawPotNames[3]))
+        composeTestRule.onNodeWithContentDescription(getPotName(3)).assertIsSelected()
+        assertEquals(lightBlue, readPieceColor(getPotName(3)))
         // painting over plain blue with light blue has to take, it's a new color now
         tapSquare(0)
         assertEquals(lightBlue, readSquareColor(0))
-        composeTestRule.onNodeWithContentDescription(DrawPotNames[5]).performClick()
+        composeTestRule.onNodeWithContentDescription(getPotName(5)).performClick()
         composeTestRule.onNodeWithContentDescription("Plain green").assertIsSelected()
-        assertEquals(blue, readPieceColor(DrawPotNames[3]))
+        assertEquals(blue, readPieceColor(getPotName(3)))
         composeTestRule.onNodeWithContentDescription("Dark green").performClick()
         composeTestRule.onNodeWithText(DRAW_WORD_FILL).performClick()
         tapSquare(1)
@@ -203,7 +211,7 @@ class DrawScreenTest
         composeTestRule.onAllNodes(picks).assertCountEquals(12)
         assertEquals(white, readRingColor(lightTealBox))
         assertEquals(white, readRingColor(plainTealBox))
-        composeTestRule.onNodeWithContentDescription(DrawPotNames[0]).performClick()
+        composeTestRule.onNodeWithContentDescription(getPotName(0)).performClick()
         composeTestRule.onNodeWithContentDescription("Plain teal").assertIsSelected()
     }
 
@@ -211,9 +219,9 @@ class DrawScreenTest
     @Test
     fun whiteHasARim()
     {
-        val pot = composeTestRule.onNodeWithContentDescription(DrawPotNames[7]).captureToImage()
+        val pot = composeTestRule.onNodeWithContentDescription(getPotName(7)).captureToImage()
         assertEquals(linen, pot.toPixelMap()[3, pot.height / 2])
-        composeTestRule.onNodeWithContentDescription(DrawPotNames[7]).performClick()
+        composeTestRule.onNodeWithContentDescription(getPotName(7)).performClick()
         val shade = composeTestRule.onNodeWithContentDescription("Plain white").captureToImage()
         assertEquals(linen, shade.toPixelMap()[3, shade.height / 2])
         assertEquals(white, shade.toPixelMap()[shade.width / 2, shade.height / 2])
@@ -295,7 +303,7 @@ class DrawScreenTest
         tapSquare(1)
         composeTestRule.onNodeWithText(DRAW_WORD_FILL).performClick()
         // a pot tap leaves Fill on
-        composeTestRule.onNodeWithContentDescription(DrawPotNames[1]).performClick()
+        composeTestRule.onNodeWithContentDescription(getPotName(1)).performClick()
         composeTestRule.onNodeWithText(DRAW_WORD_FILL).assertIsSelected()
         composeTestRule.onNodeWithText(DRAW_SAY_FILL).assertExists()
         tapSquare(0)
@@ -406,7 +414,7 @@ class DrawScreenTest
         composeTestRule.onNodeWithText(DRAW_WORD_UNDO).assertIsNotEnabled()
         composeTestRule.onNodeWithText(DRAW_WORD_FILL).assertIsNotEnabled()
         composeTestRule.onNodeWithText(DRAW_WORD_SAVE_BLOCK).assertIsNotEnabled()
-        composeTestRule.onNodeWithContentDescription(DrawPotNames[2]).assertIsNotEnabled()
+        composeTestRule.onNodeWithContentDescription(getPotName(2)).assertIsNotEnabled()
         composeTestRule.onNodeWithContentDescription("Light teal").assertIsNotEnabled()
         composeTestRule.onNodeWithText(DRAW_WORD_UNDO).performClick()
         assertEquals(1, state.pulses.intValue)

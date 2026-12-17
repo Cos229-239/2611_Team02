@@ -84,7 +84,7 @@ Ready to build more?</string>
     <string name="worlds_open_accessibility">Open %1$s</string>
     <string name="worlds_delete_accessibility">Delete %1$s</string>
     <plurals name="worlds_block_count"><item quantity="one">%1$d block</item><item quantity="other">%1$d blocks</item></plurals>
-    <string name="draw_say_open">Let’s draw!</string>
+    <string name="draw_say_open">Let\'s draw!</string>
     <string name="draw_say_going">Keep going!</string>
     <string name="draw_say_fill">Tap a spot!</string>
     <string name="draw_say_filled">Ooh, nice!</string>
@@ -93,13 +93,13 @@ Ready to build more?</string>
     <string name="draw_saved">Saved!</string>
     <string name="draw_fill">Fill</string>
     <string name="draw_erase">Erase</string>
-    <string name="draw_save_block">Save block</string>
+    <string name="draw_save_block">Save Block</string>
     <string name="draw_name_block">Name your block</string>
-    <string name="draw_no_name">What should we call it?</string>
-    <string name="draw_failed">That did not save. Try again!</string>
+    <string name="draw_no_name">Bloops, what should we call it?</string>
+    <string name="draw_failed">Bloops, that didn\'t save. Try again!</string>
     <string name="draw_not_yet">Not yet</string>
-    <string name="draw_unsaved">Wait, it is not saved!</string>
-    <string name="draw_leave_warning">If you leave, this block goes away.</string>
+    <string name="draw_unsaved">Wait, it\'s not saved!</string>
+    <string name="draw_leave_warning">If you leave, this block goes away</string>
     <string name="draw_save_mine">Save my block</string>
     <string name="draw_keep">Keep drawing</string>
     <string name="draw_leave">Leave</string>
