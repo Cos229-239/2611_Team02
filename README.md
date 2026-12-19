@@ -10,3 +10,7 @@ Prototype pages:
 ## Team Members
 
 - Alejandro Vargas
+- Phillip Allbritten
+- Engy Gerges
+- Tyreece Stephen
+- Jace Griffith
