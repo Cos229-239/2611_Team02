@@ -26,7 +26,7 @@ import com.example.bloopyblocks.world.WorldViewModel
 import kotlinx.coroutines.CancellationException
 
 @Composable
-fun WorldRoute(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
+fun WorldRoute(modifier: Modifier = Modifier, openMyWorlds: Boolean = false, onBack: () -> Unit = {}) {
     val application = LocalContext.current.applicationContext as BloopyBlocksApplication
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var savedBlocks by remember { mutableStateOf<List<Block>>(emptyList()) }
@@ -98,6 +98,7 @@ fun WorldRoute(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
             // drawn blocks first, the stand-ins always after so placed tiles never go blank
             blocks = savedBlocks + sampleBlocks,
             modifier = modifier,
+            openMyWorlds = openMyWorlds,
             onBack = onBack
         )
 

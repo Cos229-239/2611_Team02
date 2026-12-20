@@ -50,6 +50,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import com.example.bloopyblocks.Draw
 import com.example.bloopyblocks.Gallery
+import com.example.bloopyblocks.MyWorlds
 import com.example.bloopyblocks.R
 import com.example.bloopyblocks.World
 import com.example.bloopyblocks.data.DefaultDataRepository
@@ -327,7 +328,32 @@ onClick = {onItemClick(World) },
             ) {
                 Text(stringResource(R.string.gallery_title), fontFamily = BloopTitleFont)
             }
-
+            // opens the list of saved worlds, same look as Draw a Block
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 24.dp)
+                    .fillMaxWidth()
+                    .height(55.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .offset(y = 3.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(BloopTeal)
+                )
+                Button(
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.White,
+                        contentColor = BloopDark
+                    ),
+                    onClick = { onItemClick(MyWorlds) }
+                ) {
+                    Text(stringResource(R.string.worlds_title), fontFamily = BloopTitleFont)
+                }
+            }
 
             // TODO: Extend app UI with more Jetpack Compose UI elements here
 

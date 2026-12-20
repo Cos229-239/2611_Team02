@@ -60,6 +60,8 @@ fun WorldScreen(
     viewModel: WorldViewModel,
     blocks: List<Block>,
     modifier: Modifier = Modifier,
+    // true when the kid came from the My worlds button on Home, so the popup starts open
+    openMyWorlds: Boolean = false,
     onBack: () -> Unit = {}
 ) {
     val cells by viewModel.cells.collectAsState()
@@ -70,7 +72,7 @@ fun WorldScreen(
     // true while the Save your world popup is open
     var showSave by remember { mutableStateOf(false) }
     // true while the My worlds popup is open
-    var showWorlds by remember { mutableStateOf(false) }
+    var showWorlds by remember { mutableStateOf(openMyWorlds) }
     val worlds by viewModel.savedWorlds.collectAsState()
     val blocksById = blocks.associateBy { it.id }
     // empty cells are "", so anything else is a placed block

@@ -124,6 +124,17 @@ fun MainNavigation() {
               }
             )
           }
+          entry<MyWorlds> {
+            // the same World screen, with the My worlds popup open first, back goes to Home
+            WorldRoute(
+              openMyWorlds = true,
+              onBack = {
+                while (backStack.size > 1) {
+                  backStack.removeLastOrNull()
+                }
+              }
+            )
+          }
           entry<Settings> {
             // the switches are read from the phone, so they stay the same after the app closes
             val isSoundOn by settingsRepository.isSoundOn.collectAsState(initial = true)
