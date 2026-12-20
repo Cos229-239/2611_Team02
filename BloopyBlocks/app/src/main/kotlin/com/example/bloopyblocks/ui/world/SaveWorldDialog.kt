@@ -6,12 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +30,6 @@ import com.example.bloopyblocks.R
 import com.example.bloopyblocks.ui.theme.BloopBodyFont
 import com.example.bloopyblocks.ui.theme.BloopCreamDeep
 import com.example.bloopyblocks.ui.theme.BloopDark
-import com.example.bloopyblocks.ui.theme.BloopTeal
 import com.example.bloopyblocks.ui.theme.BloopTitleFont
 import com.example.bloopyblocks.world.WorldNameCheck
 import com.example.bloopyblocks.world.checkWorldName
@@ -102,14 +99,24 @@ fun SaveWorldCard(onSave: (String) -> Unit, onCancel: () -> Unit, modifier: Modi
             )
         }
 
-        Button(
+        WorldButton(
+            text = stringResource(R.string.world_save),
             onClick = { onSave(name.trim()) },
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            look = WorldLook.TEAL,
             enabled = check == WorldNameCheck.OK,
-            colors = ButtonDefaults.buttonColors(containerColor = BloopTeal),
-            modifier = Modifier.fillMaxWidth()
-        ) { Text(stringResource(R.string.world_save)) }
+            fontFamily = BloopTitleFont,
+            fontSize = 18.sp
+        )
 
-        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.common_cancel)) }
+        WorldButton(
+            text = stringResource(R.string.common_cancel),
+            onClick = onCancel,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            look = WorldLook.OUTLINE,
+            fontFamily = BloopTitleFont,
+            fontSize = 16.sp
+        )
     }
 }
 

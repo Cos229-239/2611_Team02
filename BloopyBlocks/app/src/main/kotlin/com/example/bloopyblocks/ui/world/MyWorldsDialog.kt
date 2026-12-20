@@ -7,14 +7,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -130,22 +130,64 @@ fun MyWorldsCard(
             )
         }
 
-        OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.worlds_close)) }
+        WorldButton(
+            text = stringResource(R.string.worlds_close),
+            onClick = onClose,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            look = WorldLook.OUTLINE,
+            fontFamily = BloopTitleFont,
+            fontSize = 16.sp
+        )
     }
 
+    // the yes or no card before a world is deleted, same look as the other popups
     toDelete?.let { world ->
-        AlertDialog(
-            onDismissRequest = { toDelete = null },
-            title = { Text(stringResource(R.string.worlds_delete_title, world.name)) },
-            text = { Text(stringResource(R.string.worlds_delete_warning)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    onDelete(world)
-                    toDelete = null
-                }) { Text(stringResource(R.string.common_delete), color = BloopCoral) }
-            },
-            dismissButton = { TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.worlds_keep)) } }
-        )
+        Dialog(onDismissRequest = { toDelete = null }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.White, RoundedCornerShape(24.dp))
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = stringResource(R.string.worlds_delete_title, world.name),
+                    color = BloopDark,
+                    fontFamily = BloopTitleFont,
+                    fontSize = 22.sp,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = stringResource(R.string.worlds_delete_warning),
+                    color = BloopDark,
+                    fontFamily = BloopBodyFont,
+                    fontSize = 16.sp,
+                    textAlign = TextAlign.Center
+                )
+                // Keep is the safe main button, Delete is the quiet one in red
+                WorldButton(
+                    text = stringResource(R.string.worlds_keep),
+                    onClick = { toDelete = null },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    look = WorldLook.TEAL,
+                    fontFamily = BloopTitleFont,
+                    fontSize = 18.sp
+                )
+                WorldButton(
+                    text = stringResource(R.string.common_delete),
+                    onClick = {
+                        onDelete(world)
+                        toDelete = null
+                    },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    look = WorldLook.WHITE,
+                    fontFamily = BloopTitleFont,
+                    fontSize = 16.sp,
+                    textColor = BloopCoral
+                )
+            }
+        }
     }
 }
 
@@ -182,7 +224,7 @@ private fun WorldRow(world: World, blocks: Map<String, Block>, onOpen: () -> Uni
         TextButton(
             onClick = onDelete,
             modifier = Modifier.semantics { contentDescription = deleteDescription }
-        ) { Text(stringResource(R.string.common_delete), color = BloopCoral) }
+        ) { Text(stringResource(R.string.common_delete), color = BloopCoral, fontFamily = BloopBodyFont) }
     }
 }
 
