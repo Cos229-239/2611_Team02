@@ -11,3 +11,5 @@ import kotlinx.serialization.Serializable
 @Serializable data object Welcome : NavKey
 // the settings screen, opens from the gear on Home
 @Serializable data object Settings : NavKey
+// the World screen with the My worlds popup already open, opens from the My worlds button on Home
+@Serializable data object MyWorlds : NavKey
