@@ -7,20 +7,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -35,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,9 +39,9 @@ import com.example.bloopyblocks.data.Block
 import com.example.bloopyblocks.data.WorldMode
 import com.example.bloopyblocks.ui.theme.BloopBodyFont
 import com.example.bloopyblocks.ui.theme.BloopCoral
+import com.example.bloopyblocks.ui.theme.BloopCream
 import com.example.bloopyblocks.ui.theme.BloopDark
-import com.example.bloopyblocks.ui.theme.BloopLinen
-import com.example.bloopyblocks.ui.theme.BloopTeal
+import com.example.bloopyblocks.ui.theme.BloopTitleFont
 import com.example.bloopyblocks.world.bloopLine
 import com.example.bloopyblocks.world.BLOOP_SAY_PICK
 import com.example.bloopyblocks.world.BLOOP_SAY_PLACE
@@ -88,7 +84,8 @@ fun WorldScreen(
     }
 
     Column(
-        modifier = modifier.safeDrawingPadding().padding(16.dp),
+        // cream like Home, Draw and My Blocks, the whole screen
+        modifier = modifier.fillMaxSize().background(BloopCream).safeDrawingPadding().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         BloopRow(line, onBack)
@@ -105,15 +102,11 @@ fun WorldScreen(
 
         // four equal buttons that stay on one line, even with Big text on
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            val tightTop = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
-            ModeButton(stringResource(R.string.world_place), mode == WorldMode.PLACE, Modifier.weight(1f)) { viewModel.setMode(WorldMode.PLACE) }
-            ModeButton(stringResource(R.string.world_take_out), mode == WorldMode.TAKE_OUT, Modifier.weight(1f)) { viewModel.setMode(WorldMode.TAKE_OUT) }
-            OutlinedButton(onClick = viewModel::undo, contentPadding = tightTop, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.world_undo), maxLines = 1)
-            }
-            OutlinedButton(onClick = viewModel::redo, contentPadding = tightTop, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.world_redo), maxLines = 1)
-            }
+            val small = Modifier.weight(1f).height(WorldButtonHeight)
+            WorldButton(stringResource(R.string.world_place), { viewModel.setMode(WorldMode.PLACE) }, small, picked = mode == WorldMode.PLACE, fontSize = 14.sp)
+            WorldButton(stringResource(R.string.world_take_out), { viewModel.setMode(WorldMode.TAKE_OUT) }, small, picked = mode == WorldMode.TAKE_OUT, fontSize = 14.sp)
+            WorldButton(stringResource(R.string.world_undo), viewModel::undo, small, fontSize = 14.sp)
+            WorldButton(stringResource(R.string.world_redo), viewModel::redo, small, fontSize = 14.sp)
         }
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -124,30 +117,34 @@ fun WorldScreen(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             // Save only turns on once something is placed, so an empty world can't be saved
-            // three equal buttons with tight padding so the labels fit on one line on a small phone
-            val tight = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
-            Button(
+            // three equal buttons so the labels fit on one line on a small phone
+            val small = Modifier.weight(1f).height(WorldButtonHeight)
+            WorldButton(
+                text = stringResource(R.string.world_save),
                 onClick = { showSave = true },
+                modifier = small,
+                look = WorldLook.TEAL,
                 enabled = cells.any { it.isNotEmpty() },
-                colors = ButtonDefaults.buttonColors(containerColor = BloopTeal),
-                contentPadding = tight,
-                modifier = Modifier.weight(1f)
-            ) { Text(stringResource(R.string.world_save), maxLines = 1) }
+                fontFamily = BloopTitleFont,
+                fontSize = 14.sp
+            )
 
             // clears the grid for a fresh start, Undo can bring it back
-            OutlinedButton(
+            WorldButton(
+                text = stringResource(R.string.world_new),
                 onClick = viewModel::newWorld,
+                modifier = small,
                 enabled = cells.any { it.isNotEmpty() } || savedName.isNotEmpty(),
-                contentPadding = tight,
-                modifier = Modifier.weight(1f)
-            ) { Text(stringResource(R.string.world_new), maxLines = 1) }
+                fontSize = 14.sp
+            )
 
             // opens the list of saved worlds, always on so the empty list can explain itself
-            OutlinedButton(
+            WorldButton(
+                text = stringResource(R.string.worlds_title),
                 onClick = { showWorlds = true },
-                contentPadding = tight,
-                modifier = Modifier.weight(1f)
-            ) { Text(stringResource(R.string.worlds_title), maxLines = 1) }
+                modifier = small,
+                fontSize = 14.sp
+            )
         }
 
         // the result of the last save, an error wins over the saved name
@@ -164,7 +161,7 @@ fun WorldScreen(
                 fontSize = 14.sp
             )
         } else if (savedName.isNotEmpty()) {
-            Text(stringResource(R.string.world_saved_as, savedName), color = MaterialTheme.colorScheme.onBackground, fontFamily = BloopBodyFont, fontSize = 14.sp)
+            Text(stringResource(R.string.world_saved_as, savedName), color = BloopDark, fontFamily = BloopBodyFont, fontSize = 14.sp)
         }
     }
 
@@ -202,38 +199,22 @@ private fun BloopRow(line: String, onBack: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // takes the kid back to Home, TalkBack reads it as "Back"
-        IconButton(
+        // takes the kid back to Home, TalkBack reads it as "Back", a white square like the Draw screen's
+        WorldButton(
+            text = "←",
             onClick = onBack,
-            modifier = Modifier.semantics { contentDescription = backDescription }
-        ) {
-            Text(text = "←", fontSize = 28.sp, color = MaterialTheme.colorScheme.onBackground)
-        }
+            modifier = Modifier.size(WorldButtonHeight).semantics { contentDescription = backDescription },
+            fontSize = 22.sp,
+            baselineShift = BaselineShift(0.27f)
+        )
         Image(
             painter = painterResource(R.drawable.bloop_clapping),
             contentDescription = null,
-            modifier = Modifier.size(48.dp)
+            modifier = Modifier.size(60.dp)
         )
-        Text(
-            text = line,
-            color = BloopDark,
-            fontFamily = BloopBodyFont,
-            fontSize = 16.sp,
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .background(Color.White, RoundedCornerShape(14.dp))
-                .border(1.dp, BloopLinen, RoundedCornerShape(14.dp))
-                .padding(horizontal = 14.dp, vertical = 10.dp)
-        )
+        // the bubble hugs its words and takes the room that's left
+        WorldBubble(text = line, modifier = Modifier.weight(1f, fill = false))
     }
-}
-
-// The selected mode gets a filled button, the other one is outlined
-@Composable
-private fun ModeButton(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val tight = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
-    if (selected) Button(onClick = onClick, contentPadding = tight, modifier = modifier) { Text(label, maxLines = 1) }
-    else OutlinedButton(onClick = onClick, contentPadding = tight, modifier = modifier) { Text(label, maxLines = 1) }
 }
 
 // A small tappable picture of one block, with a thicker teal border when it is selected
